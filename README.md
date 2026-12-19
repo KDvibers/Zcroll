@@ -2,7 +2,7 @@
 
 An endless feed of mini-games about privacy, for Zcash Build Weekend, category Games & Entertainment.
 
-**Status: work in progress.** The feed, the feed of the day and the first cards work. Zcash is not connected yet.
+**Status: work in progress.** The feed, the feed of the day and the cards work. Writing results to Zcash testnet is built, but has not been tried with real testnet coins yet.
 
 ## 1. Team
 
@@ -19,16 +19,33 @@ Points have no monetary value. There is no real-money gambling.
 
 ## 3. Zcash integration
 
-Planned on Zcash testnet, not implemented yet: every sealed result of the day goes into a shielded memo, so its existence and time are fixed on the blockchain while the score stays unreadable. Then the viewing key of that day is published and anyone can check the results.
+Zcash testnet, through [zcash.js](https://github.com/zcashlabs/zcashjs):
+
+1. **Sealing.** The server sends every sealed result in the encrypted memo of a shielded payment ([src/zcash.ts](src/zcash.ts), [src/sealer.ts](src/sealer.ts)). The blockchain fixes when it was written, but nobody can read the score.
+2. **Opening.** Every feed has its own account. When the feed ends, the game publishes the viewing key of that account only. The key shows the results and cannot spend anything.
+3. **Checking.** Anyone can read the results from the blockchain without trusting our server:
+
+```sh
+npm run open-feed -- <viewing key> <height>
+```
+
+The button "Скопировать ключ" on the results screen copies both values.
+
+What becomes possible because the payments are private: a public record that is written before the end of the game, yet does not tell the last player which score to beat.
 
 ## 4. Installation
 
-Install [Node.js](https://nodejs.org) 24 or newer. There are no other dependencies.
+Install [Node.js](https://nodejs.org) 24 or newer.
 
 ```sh
 git clone https://github.com/KDvibers/Zcroll.git
 cd Zcroll
+npm install
 ```
+
+`npm install` also runs [scripts/patch-zcash.mjs](scripts/patch-zcash.mjs), which lets zcash.js 2.0.1 talk to the current testnet servers.
+
+The game runs without a wallet, then results stay only on the server. To write them to Zcash, run `npm run bank`: it creates a testnet wallet in `.secrets/bank.json` (not in git) and prints an address. Send testnet coins there and restart the game.
 
 ## 5. Running the project
 
@@ -49,6 +66,8 @@ The tests play every card on every level and check that a replay of the inputs g
 ## 7. Project limitations
 
 - Sealed scores are hidden from other players, not from the server.
+- The server pays for the memos and sends them, so it could leave a result out or write it late. The block time of every result is public, so a late one can be seen.
+- zcash.js calls itself experimental. The wallet lives in memory and reads the chain again after every restart.
 - The server replays every sealed run, so a made-up score is refused. It cannot tell a person from a bot.
 - One attempt is tied to a browser, so a person with several browsers can play more than once.
 - Updating the cards in the middle of a day breaks the runs being played at that moment.
@@ -63,6 +82,7 @@ The code was written with Claude Code (Claude Opus 5.5). Third-party work in thi
   - Quaternius: heroes and guard (Ultimate Modular Men, [Hoodie Character](https://poly.pizza/m/gKLBoRsyKe), [Animated Woman](https://poly.pizza/m/qJ2gsTUBHL)), buildings and street (Downtown City MegaKit), [tree](https://poly.pizza/m/qZtx0AHhcy), cars ([1](https://poly.pizza/m/unqqkULtRU), [2](https://poly.pizza/m/xsMtZhBkxL), [3](https://poly.pizza/m/OyqKvX9xNh)), all CC0;
   - [Tram](https://poly.pizza/m/98JH5DuO2z0) and [Taxi](https://poly.pizza/m/fet47VieV0L) by Poly by Google, [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/), via Poly Pizza;
   - sky photo [Kloofendal 48d Partly Cloudy](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) by Greg Zaal and Jarod Guest, Poly Haven (CC0);
+- [zcash.js](https://github.com/zcashlabs/zcashjs) (MIT) and [@scure/bip39](https://github.com/paulmillr/scure-bip39) (MIT), installed from npm;
 - Dela Gothic One and Golos Text fonts (SIL Open Font License), in `public/fonts`.
 
 ## License

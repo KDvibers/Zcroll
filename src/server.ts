@@ -1,6 +1,6 @@
 // HTTP server without a framework: files with a known type from public/, and the feed of the day.
 import { createServer, type IncomingMessage } from 'node:http';
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { Daily, Refusal } from './daily.ts';
@@ -73,4 +73,11 @@ if (import.meta.main) {
   mkdirSync(folder, { recursive: true });
   const daily = new Daily({ file: `${folder}/zcroll.db`, minutes: Number(process.env.FEED_MINUTES ?? 24 * 60) });
   createApp(daily).listen(port, () => console.log(`Zcroll: http://localhost:${port}`));
+
+  // Without a wallet the game works too, its results just stay on this server.
+  const wallet = new URL('../.secrets/bank.json', import.meta.url);
+  if (existsSync(wallet)) {
+    const [{ openBank }, { keepSealing }] = await Promise.all([import('./zcash.ts'), import('./sealer.ts')]);
+    await keepSealing(daily, await openBank(JSON.parse(readFileSync(wallet, 'utf8'))));
+  }
 }
