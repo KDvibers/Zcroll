@@ -21,8 +21,13 @@
     <h1>Zcroll</h1>
     <div class="bottom">
       <p>Лента, где каждая запись — игра. Три ошибки, и всё.</p>
-      <button class="big" id="play" disabled>Загрузка…</button>
-      <p class="small" id="record"></p>
+      <input id="name" maxlength="16" placeholder="Твоё имя" aria-label="Твоё имя" autocomplete="nickname" hidden>
+      <button class="big" id="daily" disabled>Лента дня</button>
+      <p class="small" id="note"></p>
+      <div class="row">
+        <button class="plain" id="train" disabled>Загрузка…</button>
+        <button class="plain" id="showOpened" hidden>Результаты</button>
+      </div>
     </div>
   </section>
 
@@ -31,15 +36,23 @@
     <div class="top"><b id="score">0</b><span id="lives"></span><button id="sound" aria-pressed="true">Звук</button></div>
     <div id="task"><p id="twist"></p><h2 id="command"></h2><p id="hint"></p></div>
     <div id="result"><h2 id="verdict"></h2><p id="fact"></p></div>
+    <button id="seal" aria-pressed="false" hidden></button>
   </section>
 
   <section id="end" hidden>
     <div class="bottom">
-      <p>Пройдено игр</p>
-      <h2 id="endScore"></h2>
-      <p id="endText"></p>
-      <button class="big" id="again">Ещё раз</button>
+      <h2 id="endTitle"></h2>
+      <p id="endScore"></p>
+      <p id="endText" aria-live="polite"></p>
+      <button class="big" id="next"></button>
+      <button class="plain" id="leave">На главную</button>
     </div>
+  </section>
+
+  <section id="opened" hidden>
+    <h2>Печати сняты</h2>
+    <ol id="list"></ol>
+    <button class="big" id="closeOpened">Назад</button>
   </section>
 </main>
 </body>

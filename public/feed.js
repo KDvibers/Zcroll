@@ -44,6 +44,7 @@ export class Feed {
     this.seen = new Map();
     this.recent = [];
     this.index = 0; this.score = 0; this.lives = LIVES;
+    this.seconds = 0; // real time spent inside the cards
   }
   get over() { return this.lives === 0; }
 
@@ -64,12 +65,13 @@ export class Feed {
     return round;
   }
   finish(round) {
+    this.seconds += round.tick / TICKS / round.pace;
     if (round.result === 'win') this.score++;
     else this.lives--;
   }
 }
 
-/** Replays a whole run. `logs` holds the inputs of every card; returns the score it really gives. */
+/** Replays a whole run. `logs` holds the inputs of every card; returns the feed as it really ends. */
 export function replay(seed, logs, cards = CARDS) {
   const feed = new Feed(seed, cards);
   for (const log of logs) {
@@ -78,5 +80,5 @@ export function replay(seed, logs, cards = CARDS) {
     while (!round.result) round.step(inputs.length && inputs[0][0] === round.tick ? inputs.shift()[1] : null);
     feed.finish(round);
   }
-  return feed.score;
+  return feed;
 }

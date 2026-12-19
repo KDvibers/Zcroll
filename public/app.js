@@ -2,13 +2,10 @@ import { Feed, LIVES, TICKS } from './feed.js';
 import { CARDS } from './cards/index.js';
 import { createStage } from './stage.js';
 import { sound, toggle, unlock } from './sound.js';
+import { look, memory, sealRun, startRun, untilEnd } from './daily.js';
 
 const $ = id => document.getElementById(id);
 const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
-const best = {
-  get() { try { return Number(localStorage.getItem('best')) || 0; } catch { return 0; } },
-  set(value) { try { localStorage.setItem('best', value); } catch {} },
-};
 const INTRO = 0.75, RESULT = 1.15, SCROLL = 0.32; // seconds
 const TWIST_NAMES = { fast: 'Быстрее!', flip: 'Вверх ногами!', dark: 'Темно!' };
 const canvas = $('game'), frame = $('frame'), ghost = $('ghost');
@@ -17,6 +14,8 @@ const canvas = $('game'), frame = $('frame'), ghost = $('ghost');
 const only = new URLSearchParams(location.hash.slice(1)).get('card'), cards = CARDS.filter(c => !only || c.id === only);
 
 // phase: 'title' → 'intro' → 'play' → 'result' → (next card) … → 'end'
+// daily: the run counts for the feed of the day. sealing: stop and seal after this card.
+let daily = false, sealing = false, logs = [], today = null;
 let stage, feed, round, view, phase = 'title', clock = 0, spare = 0, last = 0, queue = [];
 
 function openCard() {
@@ -52,8 +51,14 @@ function scrollNext() {
   setTimeout(() => { ghost.hidden = true; }, SCROLL * 1000 - 20);
   sound('turn');
 }
+function nextCard() {
+  if (feed.over) end();
+  else if (sealing) seal();
+  else scrollNext();
+}
 function finishCard() {
   feed.finish(round);
+  logs.push(round.log);
   phase = 'result';
   clock = 0;
   const won = round.result === 'win';
@@ -67,23 +72,99 @@ function renderScore() {
   $('score').textContent = feed.score;
   $('lives').textContent = '♥'.repeat(feed.lives) + '♡'.repeat(LIVES - feed.lives);
   $('lives').setAttribute('aria-label', `Жизней: ${feed.lives}`);
+  $('seal').hidden = !daily || !feed.score || feed.over;
+  $('seal').setAttribute('aria-pressed', sealing);
+  $('seal').textContent = sealing ? (phase === 'result' ? 'Запечатываем' : 'Последняя игра') : `Запечатать ${feed.score}`;
 }
-function start() {
-  unlock();
-  feed = new Feed(newSeed(), cards);
-  $('title').hidden = $('end').hidden = true;
-  $('hud').hidden = false;
+function show(id) {
+  for (const screen of ['title', 'hud', 'end', 'opened']) $(screen).hidden = screen !== id;
+}
+function begin(seed, list) {
+  feed = new Feed(seed, list);
+  sealing = false;
+  logs = [];
+  show('hud');
   openCard();
+}
+function train() {
+  unlock();
+  daily = false;
+  begin(newSeed(), cards);
+}
+async function playDaily() {
+  unlock();
+  const name = $('name').value.trim();
+  if (!name) { $('name').focus(); $('note').textContent = 'Сначала напиши имя'; return; }
+  memory.set('name', name);
+  $('daily').disabled = true;
+  try {
+    const { seed } = await startRun(name);
+    daily = true;
+    begin(seed, CARDS);
+  } catch (error) {
+    $('note').textContent = error.message;
+    $('daily').disabled = false;
+  }
+}
+/** The server replays the run. Its answer is the only score that counts. */
+async function seal() {
+  phase = 'end';
+  frame.dataset.phase = 'end';
+  finish('Запечатываем…', feed.score, '', 'Подожди');
+  $('next').disabled = true;
+  try {
+    const { score } = await sealRun(logs);
+    sound('bank');
+    finish('Запечатано', score, 'Другие игроки увидят твой счёт, только когда лента закончится.', 'На главную', home);
+  } catch (error) {
+    finish('Не запечатано', feed.score, error.message, 'Ещё раз', seal);
+  }
+}
+function finish(title, score, text, button, action) {
+  $('endTitle').textContent = title;
+  $('endScore').textContent = score;
+  $('endText').textContent = text;
+  $('next').textContent = button;
+  $('next').onclick = action;
+  $('next').disabled = false;
+  $('leave').hidden = action === home;
+  show('end');
 }
 function end() {
   phase = 'end';
-  const record = feed.score > best.get();
-  if (record) best.set(feed.score);
-  $('endScore').textContent = feed.score;
-  $('endText').textContent = record ? 'Новый рекорд' : `Твой рекорд: ${best.get()}`;
-  $('hud').hidden = true;
-  $('end').hidden = false;
   frame.dataset.phase = 'end';
+  if (daily) return finish('Сгорело', feed.score, 'Три ошибки, а счёт не запечатан. Новая попытка будет в следующей ленте.', 'На главную', home);
+  const best = Number(memory.get('best')) || 0, record = feed.score > best;
+  if (record) memory.set('best', feed.score);
+  finish('Пройдено игр', feed.score, record ? 'Новый рекорд' : `Твой рекорд: ${best}`, 'Ещё раз', train);
+}
+async function home() {
+  phase = 'title';
+  show('title');
+  frame.dataset.phase = 'title';
+  frame.dataset.twist = '';
+  try {
+    today = await look();
+  } catch (error) {
+    $('daily').disabled = true;
+    $('note').textContent = error.message;
+    return;
+  }
+  const { state, score, playing, sealed, left, opened } = today, time = untilEnd(left);
+  $('daily').disabled = state !== 'new';
+  $('name').hidden = state !== 'new';
+  $('daily').textContent = { new: 'Лента дня', started: 'Попытка сгорела', sealed: `Запечатано: ${score}` }[state];
+  $('note').textContent = state === 'new' ? `Одна попытка. Играют: ${playing}, запечатали: ${sealed}` : `Запечатали: ${sealed}. Откроем через ${time}`;
+  $('showOpened').hidden = !opened.length;
+}
+function showOpened() {
+  $('list').replaceChildren(...today.opened.map(run => {
+    const row = document.createElement('li');
+    if (run.me) row.className = 'me';
+    for (const text of [run.place, run.name, run.score]) row.append(Object.assign(document.createElement('span'), { textContent: text }));
+    return row;
+  }));
+  show('opened');
 }
 
 function tick(now) {
@@ -102,7 +183,7 @@ function tick(now) {
     $('time').value = round.timeLeft;
     if (round.result) { spare = 0; finishCard(); }
   }
-  if (phase === 'result' && clock >= RESULT) feed.over ? end() : scrollNext();
+  if (phase === 'result' && clock >= RESULT) nextCard();
   view?.draw(phase === 'play' ? spare / TICKS : 0, dt);
   stage.render(phase === 'play' ? dt * round.pace : dt);
 }
@@ -132,7 +213,7 @@ function point(e) {
   return { x: (e.clientX - box.left) / box.width, y: (e.clientY - box.top) / box.height };
 }
 $('touch').addEventListener('pointerdown', e => {
-  if (phase === 'result' && clock > 0.35 && !feed.over) { scrollNext(); return; }
+  if (phase === 'result' && clock > 0.35) { nextCard(); return; }
   if (controls() === 'hold') { hold(true); return; }
   if (!live()) return;
   const at = point(e), flip = round.twist === 'flip';
@@ -162,19 +243,24 @@ addEventListener('keydown', e => {
   else if (KEYS[e.code]) { e.preventDefault(); if (controls() === 'swipe') swipe(KEYS[e.code]); else if (controls() === 'tap') send('tap'); else hold(true); }
 });
 addEventListener('keyup', e => { if (e.code === 'Space' || KEYS[e.code]) hold(false); });
-$('play').onclick = $('again').onclick = start;
+$('train').onclick = train;
+$('daily').onclick = playDaily;
+$('showOpened').onclick = showOpened;
+$('closeOpened').onclick = $('leave').onclick = home;
+$('seal').onclick = () => { sealing = !sealing; renderScore(); $('seal').blur(); };
 $('sound').onclick = () => { $('sound').setAttribute('aria-pressed', !toggle()); $('sound').blur(); };
 
-$('record').textContent = best.get() ? `Твой рекорд: ${best.get()}` : '';
+$('name').value = memory.get('name') ?? '';
 try {
   stage = await createStage(canvas);
   stage.begin().street();
   stage.kit.camera([0, 5, 12], [0, 4, -10]);
-  $('play').disabled = false;
-  $('play').textContent = 'Играть';
+  $('train').disabled = false;
+  $('train').textContent = 'Тренировка';
+  await home();
   requestAnimationFrame(now => { last = now; tick(now); });
 } catch (error) {
   console.error(error);
-  $('play').textContent = 'Ошибка';
-  $('record').textContent = 'Не получилось загрузить 3D. Обнови страницу или открой её в другом браузере.';
+  $('train').textContent = 'Ошибка';
+  $('note').textContent = 'Не получилось загрузить 3D. Обнови страницу или открой её в другом браузере.';
 }

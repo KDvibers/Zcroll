@@ -49,6 +49,8 @@ Ready parts in `kit` (see `public/stage.js`):
 | `kit.texture(w, h, paint)` | a picture from the 2D canvas, pass it as `map` |
 | `kit.burst(x, y, z, color)`, `kit.light(0.2)` | sparks, night |
 
+Keep the bottom 15% of the screen free of things to tap: the seal button is there in the feed of the day.
+
 One unit is a metre, people are 1.8 tall, y is up, models face +z. Show the result in the scene: the hero falls on a loss and waves on a win.
 
 ## Check

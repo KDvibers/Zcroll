@@ -49,7 +49,7 @@ test('the same seed gives the same feed, and a replay gives the same score', () 
   for (let seed = 0; seed < 10; seed++) {
     const a = run(seed);
     assert.deepEqual(run(seed), a);
-    assert.equal(replay(seed, a.logs), a.score);
+    assert.equal(replay(seed, a.logs).score, a.score);
     assert.ok(a.cards.every((id, i) => id !== a.cards[i - 1]), 'no card twice in a row');
   }
 });

@@ -1,6 +1,9 @@
-// HTTP server without a framework. It serves only files with a known type from public/.
-import { createServer } from 'node:http';
+// HTTP server without a framework: files with a known type from public/, and the feed of the day.
+import { createServer, type IncomingMessage } from 'node:http';
+import { mkdirSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { Daily, Refusal } from './daily.ts';
 
 const TYPES: Record<string, string> = {
   html: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8', js: 'text/javascript; charset=utf-8',
@@ -13,9 +16,45 @@ const HEADERS = {
   'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'cache-control': 'no-cache',
 };
 
-export function createApp() {
+const PLAYER = /^[\da-f-]{36}$/; // a random id the browser makes for itself
+const MAX_BODY = 512 * 1024;
+
+async function readBody(req: IncomingMessage) {
+  // Other sites cannot send this type without permission, so they cannot play for a visitor.
+  if (req.headers['content-type'] !== 'application/json') throw new Refusal('Неверный запрос');
+  const parts: Buffer[] = [];
+  let size = 0;
+  for await (const part of req) {
+    size += part.length;
+    if (size > MAX_BODY) throw new Refusal('Слишком большой запрос');
+    parts.push(part);
+  }
+  try {
+    const body = JSON.parse(Buffer.concat(parts).toString());
+    if (PLAYER.test(body.player)) return body;
+  } catch {}
+  throw new Refusal('Неверный запрос');
+}
+
+export function createApp(daily = new Daily()) {
+  const api: Record<string, (body: any) => object> = {
+    '/api/look': body => daily.look(body.player),
+    '/api/start': body => daily.start(body.player, body.name),
+    '/api/seal': body => daily.seal(body.player, body.logs),
+  };
   return createServer(async (req, res) => {
     const { pathname } = new URL(req.url ?? '/', 'http://localhost');
+    if (req.method === 'POST' && Object.hasOwn(api, pathname)) {
+      const reply = (status: number, data: object) =>
+        res.writeHead(status, { ...HEADERS, 'content-type': 'application/json' }).end(JSON.stringify(data));
+      try {
+        return reply(200, api[pathname](await readBody(req)));
+      } catch (error) {
+        if (error instanceof Refusal) return reply(400, { error: error.message });
+        console.error(error);
+        return reply(500, { error: 'Ошибка на сервере' });
+      }
+    }
     const path = pathname === '/' ? '/index.html' : pathname, type = TYPES[SAFE_PATH.exec(path)?.[1] ?? ''];
     if (req.method !== 'GET' || !type) return res.writeHead(404, HEADERS).end();
     try {
@@ -30,6 +69,8 @@ export function createApp() {
 }
 
 if (import.meta.main) {
-  const port = Number(process.env.PORT ?? 3000);
-  createApp().listen(port, () => console.log(`Zcroll: http://localhost:${port}`));
+  const port = Number(process.env.PORT ?? 3000), folder = fileURLToPath(new URL('../data', import.meta.url));
+  mkdirSync(folder, { recursive: true });
+  const daily = new Daily({ file: `${folder}/zcroll.db`, minutes: Number(process.env.FEED_MINUTES ?? 24 * 60) });
+  createApp(daily).listen(port, () => console.log(`Zcroll: http://localhost:${port}`));
 }
