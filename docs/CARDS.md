@@ -50,16 +50,12 @@ Ready parts in `kit` (see `public/stage.js`):
 
 | Call | What it gives |
 |---|---|
-| `kit.iso(at, height)`, `kit.at(across, up, near)`, `kit.sky()` | isometric camera, a point in it, pastel background with a sun |
-| `kit.each(dt => {})` | something that moves by itself every frame |
-| `kit.camera([x,y,z], [x,y,z], angle)` | old perspective camera, only for cards not yet moved to the new look |
-| `kit.street({ rails, empty })` | city street along z, road 7.9 wide |
-| `kit.plaza(floor, background)` | plain coloured studio |
-| `kit.hero(id)` | `hoodie girl tee punk suit cop`; `.figure`, `.play('idle' 'walk' 'run' 'roll' 'fall' 'wave')` |
-| `kit.model(name)` | `tram taxi red green white blue orange tree lamp bollard planter manhole house_small house_medium house_large` |
+| `kit.iso(at, height, turn)`, `kit.at(across, up, near)`, `kit.sky()` | isometric camera (a smaller `turn` makes a long road along z run up the screen), a point in it, pastel background with a sun |
+| `kit.group(...meshes)`, `kit.copy(group)` | one object made of parts; a cheap copy of it for many trams or people |
+| `kit.hero(id)` | faceless figures `hoodie girl tee punk suit cop`; `.figure`, `.play('idle' 'walk' 'run' 'roll' 'fall' 'wave')` |
 | `kit.box(w, h, d, color, x, y, z, { glow, opacity, map })`, `kit.mesh(geometry, color, options)` | own shapes with flat faces; `kit.THREE` has the geometries |
 | `kit.texture(w, h, paint)` | a picture from the 2D canvas, pass it as `map` |
-| `kit.burst(x, y, z, color)`, `kit.light(0.2)` | sparks, night |
+| `kit.burst(x, y, z, color)`, `kit.light(0.2)`, `kit.each(dt => {})` | sparks, night, something that moves by itself |
 
 Keep the bottom 15% of the screen free of things to tap: the seal button is there in the feed of the day.
 

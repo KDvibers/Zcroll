@@ -1,4 +1,6 @@
 // Carry a sealed message across a street of trams: one step per tap.
+import { COLORS } from '../palette.js';
+
 const LANES = [-2.6, 0, 2.6], STOPS = [-5.2, ...LANES, 5.2], HALF = 3.3, HOP = 14; // ticks per step
 
 export default {
@@ -51,20 +53,41 @@ export default {
   },
 
   view(kit, game) {
-    kit.street({ rails: LANES, empty: [-1] });
-    kit.camera([-11, 10.5, 8.5], [1.3, 0, -2.4], 50);
-    const hero = kit.hero('hoodie'), trams = game.trams.map(() => kit.model('tram'));
+    const PAINT = [COLORS.coral, COLORS.blue, COLORS.sage];
+    kit.iso([0, 1.4, 0], 23, 0.32); // turned so that the tracks run up the screen and trams are seen early
+    kit.sky();
+    for (const x of LANES) { // floating track slabs with two rails each
+      kit.box(2.3, 0.5, 70, COLORS.sand, x, -0.25, 0);
+      for (const rail of [-0.72, 0.72]) kit.box(0.12, 0.08, 70, COLORS.clay, x + rail, 0.04, 0);
+    }
+    kit.box(2.4, 0.5, 3.2, COLORS.stone, STOPS[0], -0.25, 0);
+    kit.box(2.4, 0.5, 3.2, COLORS.stone, STOPS.at(-1), -0.25, 0);
+    const box = kit.group( // the mailbox where the letter goes
+      kit.box(0.7, 1.1, 0.7, COLORS.ink, 0, 0.55, 0), kit.box(0.8, 0.2, 0.8, COLORS.coral, 0, 1.2, 0), kit.box(0.42, 0.08, 0.06, COLORS.stone, 0, 0.9, 0.36));
+    box.position.set(STOPS.at(-1) + 0.4, 0, -1);
+    /** A tram made of blocks, 6.4 long, facing +z. */
+    const tram = color => kit.group(
+      kit.box(1.8, 0.35, 6, COLORS.ink, 0, 0.3, 0),
+      kit.box(2, 1.9, 6.4, color, 0, 1.4, 0),
+      kit.box(2.06, 0.6, 5.4, COLORS.stone, 0, 1.75, 0),
+      kit.box(1.6, 0.6, 6.5, COLORS.ink, 0, 1.75, 0),
+      kit.box(1.7, 0.22, 5.8, COLORS.stone, 0, 2.46, 0),
+      kit.box(0.1, 0.5, 0.1, COLORS.ink, 0, 2.8, 0.6),
+      kit.box(1.1, 0.08, 0.12, COLORS.ink, 0, 3.05, 0.6));
+    const models = PAINT.map(tram), trams = game.trams.map(t => kit.copy(models[t.lane]));
+    for (const model of models) model.visible = false;
+    const hero = kit.hero('hoodie');
     hero.figure.rotation.y = Math.PI / 2;
-    const letter = kit.box(0.85, 0.6, 0.1, '#fff8e6'), seal = kit.box(0.2, 0.2, 0.14, '#f5b92e');
+    const letter = kit.box(0.85, 0.6, 0.1, COLORS.stone), seal = kit.box(0.22, 0.22, 0.14, COLORS.coral);
     return {
       draw(ahead) {
         game.trams.forEach((t, i) => {
-          trams[i].position.set(t.x, 0, t.z + t.speed * ahead);
-          trams[i].rotation.y = t.speed > 0 ? 0 : Math.PI;
-          trams[i].visible = Math.abs(t.z) < 75;
+          const z = t.z + t.speed * ahead;
+          trams[i].position.set(t.x, 0, z);
+          trams[i].visible = Math.abs(z) < 34;
         });
         hero.figure.position.x = game.x;
-        letter.position.set(game.x, 2.75, 0);
+        letter.position.set(game.x, 2.45, 0);
         seal.position.copy(letter.position);
         letter.rotation.x = seal.rotation.x = -0.6;
         hero.play(game.hit ? 'fall' : game.hop < HOP ? 'run' : game.stop === STOPS.length - 1 ? 'wave' : 'idle');

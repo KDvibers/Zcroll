@@ -1,4 +1,6 @@
 // Everybody does the same, one person does not.
+import { COLORS } from '../palette.js';
+
 const MOVES = ['idle', 'wave', 'run', 'walk'], PEOPLE = ['hoodie', 'girl', 'tee', 'punk', 'suit'];
 
 export default {
@@ -32,12 +34,15 @@ export default {
   bot: game => `pick:${game.odd}`,
 
   view(kit, game) {
-    kit.plaza('#ffd45e', '#f2a93b');
-    const deep = (game.rows - 1) * 2.1;
-    kit.camera([0, 8.5 + game.rows * 0.7, 6.5 + game.rows * 0.5], [0, 0.6, -deep / 2 + 0.2], 42);
+    const ACROSS = 1.9, BACK = 2.6, middle = (game.rows - 1) * BACK / 2; // rows go back up the screen, so nobody hides anybody
+    kit.iso(kit.at(0, 1.1, -middle), 7.5 + game.rows * 2.2);
+    kit.sky();
     const heroes = game.people.map((p, i) => {
+      const spot = kit.at((i % 3 - 1) * ACROSS, 0, -Math.floor(i / 3) * BACK);
+      kit.box(1.5, 0.5, 1.5, (i + Math.floor(i / 3)) % 2 ? COLORS.sand : COLORS.stone, spot[0], -0.25, spot[2]); // each person on a tile
       const hero = kit.hero(p.hero);
-      hero.figure.position.set((i % 3 - 1) * 1.75, 0, -Math.floor(i / 3) * 2.1);
+      hero.figure.position.set(...spot);
+      hero.figure.rotation.y = Math.PI / 4;
       hero.figure.userData.id = i;
       hero.play(p.move);
       hero.mixer.update(p.move === 'idle' ? p.at : 0.01); // the same movement in step makes the odd one stand out

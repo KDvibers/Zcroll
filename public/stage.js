@@ -7,13 +7,7 @@ import { COLORS } from './palette.js';
 
 export { COLORS };
 
-const TURN = Math.PI / 4, TILT = Math.atan(1 / Math.SQRT2); // the classic isometric view
-
-const HAZE = '#cfe0f0', ROAD = 3.95, CURB = 0.18, ASPECT = 9 / 16;
-const HOUSES = ['house_small', 'house_medium', 'house_small', 'house_large'];
-const BRICKS = ['#e0764f', '#f0c987', '#c9584c', '#8fb7c9', '#efe3d0', '#d99a5b'];
-const CARS = { taxi: ['taxi'], red: ['sedan', '#d92f35'], green: ['sedan', '#22a08f'], white: ['suv', '#f3f4f6'], blue: ['suv', '#2c55b0'], orange: ['sport', '#ff8a1f'] };
-const pickAny = list => list[Math.floor(Math.random() * list.length)]; // looks only, never rules
+const TURN = Math.PI / 4, TILT = Math.atan(1 / Math.SQRT2), ASPECT = 9 / 16; // the classic isometric view in a 9:16 frame
 
 function canvasTexture(w, h, paint) {
   const canvas = Object.assign(document.createElement('canvas'), { width: w, height: h });
@@ -24,15 +18,12 @@ function canvasTexture(w, h, paint) {
 }
 
 export async function createStage(canvas) {
-  const loader = new THREE.GLTFLoader();
-  const [city, cars, sky] = await Promise.all([loader.loadAsync('/models/city.glb'), loader.loadAsync('/models/cars.glb'), new THREE.TextureLoader().loadAsync('/models/sky.webp'), loadHeroes()]);
+  await loadHeroes();
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   renderer.shadowMap.enabled = true;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, ASPECT, 0.1, 220);
-  sky.mapping = THREE.EquirectangularReflectionMapping;
-  sky.colorSpace = THREE.SRGBColorSpace;
   // Flat colours stay exactly as in COLORS: no tone mapping, a warm fill light and one sun from the upper left.
   const LIGHT = { fill: 1.75, sun: 1.9 };
   const ambient = new THREE.HemisphereLight('#fff6ee', '#f0c9b4', LIGHT.fill), sun = new THREE.DirectionalLight('#fffaf3', LIGHT.sun);
@@ -43,41 +34,6 @@ export async function createStage(canvas) {
   sun.position.set(6, 20, 13);
   sun.target.position.set(0, 0, 0);
   scene.add(ambient, sun, sun.target);
-
-  // ---- Models
-
-  const parts = Object.fromEntries([...city.scene.children, ...cars.scene.children].map(o => [o.name, o])), materials = {};
-  for (const part of city.scene.children) part.traverse(o => {
-    if (!o.isMesh) return;
-    // The city fills most of the screen, so it gets the cheap matte material. Glass keeps its reflections.
-    const { name, map, color, transparent } = o.material, house = part.name.startsWith('house');
-    o.material = materials[name] ??= name === 'MI_Glass' ? o.material : Object.assign(new THREE.MeshLambertMaterial({ map, color, transparent }), { name });
-    o.receiveShadow = o.castShadow = !house;
-  });
-  cars.scene.traverse(o => { o.castShadow = o.receiveShadow = true; });
-  Object.assign(materials.Leaves_NormalTree, { transparent: false, alphaTest: 0.4, depthWrite: true, side: THREE.DoubleSide });
-  for (const [name, [model, color]] of Object.entries(CARS)) {
-    if (!color) continue;
-    const paint = new THREE.MeshStandardMaterial({ color, roughness: 0.35, metalness: 0.2 }), car = parts[model].clone();
-    car.traverse(o => { if (o.isMesh && ['LightBlue', 'White', 'Orange'].includes(o.material.name)) o.material = paint; });
-    parts[name] = car;
-  }
-  const bricks = BRICKS.map(color => Object.assign(materials.Brick.clone(), { color: new THREE.Color(color) }));
-  const sizes = Object.fromEntries(HOUSES.map(name => [name, new THREE.Box3().setFromObject(parts[name]).getSize(new THREE.Vector3())]));
-
-  const photo = (g, material, shade) => { g.drawImage(material.map.image, 0, 0, 512, 512); g.fillStyle = shade; g.fillRect(0, 0, 512, 512); };
-  const roadMap = rails => canvasTexture(512, 512, g => {
-    const px = 512 / (ROAD * 2), line = (x, w, color, h = 512) => { g.fillStyle = color; g.fillRect((x + ROAD) * px - w / 2, 0, w, h); };
-    photo(g, materials.MI_Asphalt, '#8088983d');
-    for (const lane of rails) for (const rail of [-0.72, 0.72]) { line(lane + rail, 8, '#2b2e36'); line(lane + rail, 3, '#9aa2ad'); }
-    for (const x of [-1.3, 1.3]) line(x, 7, '#f4f1e6', 230);
-    for (const x of [-ROAD + 0.14, ROAD - 0.14]) line(x, 8, '#f5b92e');
-  });
-  const paving = canvasTexture(512, 512, g => {
-    photo(g, materials.MI_Concrete, '#f1e6d84d');
-    g.fillStyle = '#5a524a70';
-    for (let i = 0; i < 4; i++) { g.fillRect(i * 128, 0, 4, 512); g.fillRect(0, i * 128, 512, 4); }
-  });
 
   // ---- One card's scene
 
@@ -90,7 +46,7 @@ export async function createStage(canvas) {
     THREE,
     /** Add any THREE object to the card. */
     add(object) { root.add(object); return object; },
-    /** Where the camera stands, where it looks, and its vertical angle in a 9:16 frame. */
+    /** A perspective camera: where it stands, where it looks, its vertical angle. Cards use kit.iso instead. */
     camera(from, to, angle = 50) { focus = { from, to, angle }; aim(); },
     /** 'hoodie', 'girl', 'tee', 'punk', 'suit' or 'cop'. Faces +z. play('idle' | 'walk' | 'run' | 'roll' | 'fall' | 'wave'). */
     hero(id) {
@@ -98,12 +54,6 @@ export async function createStage(canvas) {
       heroes.push(hero);
       root.add(hero.figure);
       return hero;
-    },
-    /** 'tram', 'taxi', 'red', 'green', 'white', 'blue', 'orange' (cars), 'tree', 'lamp', 'bollard', 'planter', 'manhole', 'house_small', 'house_medium', 'house_large'. Faces +z. */
-    model(name) {
-      const object = new THREE.Group().add(parts[name].clone());
-      root.add(object);
-      return object;
     },
     /** Any geometry in a colour, with flat faces. options: { glow (no shading), opacity, map }. */
     mesh(geometry, color, { glow = false, opacity = 1, map = null } = {}) {
@@ -121,11 +71,12 @@ export async function createStage(canvas) {
     },
     /** A picture drawn with the 2D canvas API, for signs and screens: pass it as `map`. */
     texture: (w, h, paint) => keep(canvasTexture(w, h, paint)),
-    /** The isometric camera: it looks at `at` and sees `height` metres from the top to the bottom of a 9:16 frame. */
-    iso(at = [0, 0, 0], height = 16) { focus = { iso: true, at, height }; aim(); },
+    /** The isometric camera: it looks at `at` and sees `height` metres from the top to the bottom of a 9:16 frame.
+     *  `turn` 45° is true isometry; a smaller turn shows a long road along z running up the screen. */
+    iso(at = [0, 0, 0], height = 16, turn = TURN) { focus = { iso: true, at, height, turn }; aim(); },
     /** A point in the isometric view: `across` to the right of the screen, `up`, `near` towards the viewer. */
     at(across, up = 0, near = 0) {
-      const c = Math.cos(TURN), s = Math.sin(TURN);
+      const turn = focus?.turn ?? TURN, c = Math.cos(turn), s = Math.sin(turn);
       return [across * c + near * s, up, near * c - across * s];
     },
     /** The pastel void of the game, with a pale sun disc far behind the scene. */
@@ -139,44 +90,15 @@ export async function createStage(canvas) {
     },
     /** Runs every frame with the time step, for scenery that moves by itself. */
     each(f) { frames.push(f); },
-    /** A city street along z with houses and trees. The road is 7.9 wide, its middle is x = 0.
-     *  rails: x of tram tracks. empty: sides (-1 left, 1 right) without houses and trees, for a camera there. */
-    street({ rails = [], empty = [] } = {}) {
-      const strip = (width, x, top, material) => {
-        const mesh = new THREE.Mesh(keep(new THREE.BoxGeometry(width, 0.4, 140)), keep(material));
-        mesh.position.set(x, top - 0.2, -40);
-        mesh.receiveShadow = true;
-        root.add(mesh);
-      };
-      const tiled = (map, x, y) => { map.wrapS = map.wrapT = THREE.RepeatWrapping; map.repeat.set(x, y); map.anisotropy = 8; return new THREE.MeshLambertMaterial({ map }); };
-      strip(ROAD * 2, 0, 0, tiled(keep(roadMap(rails)), 1, 140 / 8));
-      for (const side of [-1, 1]) {
-        strip(0.3, side * (ROAD + 0.15), CURB + 0.02, new THREE.MeshLambertMaterial({ color: '#d9d3c8' }));
-        strip(24, side * (ROAD + 12.3), CURB, tiled(paving, 5, 140 / 4.8));
-        for (let z = empty.includes(side) ? -Infinity : 14; z > -95;) {
-          const name = pickAny(HOUSES), { x: width, z: depth } = sizes[name], brick = pickAny(bricks), house = kit.model(name);
-          house.traverse(o => { if (o.material === materials.Brick) o.material = brick; });
-          house.position.set(side * (ROAD + 4.6 + depth / 2), CURB, z - width / 2);
-          house.rotation.y = -side * Math.PI / 2;
-          for (const [part, x, at] of [['planter', 1.25, 0.25], ['tree', 1.25, 0.25], ['lamp', 0.7, 0.7]]) {
-            const object = kit.model(part);
-            object.position.set(side * (ROAD + x), CURB + (part === 'tree' ? 0.35 : 0), z - width * at);
-            if (part === 'planter') object.scale.setScalar(0.8);
-          }
-          z -= width + 0.1;
-        }
-      }
-      scene.background = sky;
-      scene.fog = new THREE.Fog(HAZE, 45, 110);
+    /** Puts meshes into one group, for an object made of parts. The parts keep their positions. */
+    group(...parts) {
+      const group = new THREE.Group();
+      for (const part of parts) group.add(part);
+      root.add(group);
+      return group;
     },
-    /** A plain coloured studio: floor colour and background colour. */
-    plaza(floor, back) {
-      const ground = kit.mesh(new THREE.PlaneGeometry(200, 200), floor);
-      ground.rotation.x = -Math.PI / 2;
-      ground.castShadow = false;
-      scene.background = new THREE.Color(back);
-      scene.fog = new THREE.Fog(back, 30, 90);
-    },
+    /** A copy of an object made with kit.group, sharing its shapes and colours: cheap for many trams or people. */
+    copy(object) { const copy = object.clone(); root.add(copy); return copy; },
     /** Multiplies the daylight: 0.15 is night. */
     light(k) { ambient.intensity = LIGHT.fill * k; sun.intensity = LIGHT.sun * k; scene.backgroundIntensity = k; },
     /** A puff of sparks. */
@@ -211,7 +133,7 @@ export async function createStage(canvas) {
     const taller = Math.max(1, ASPECT / camera.aspect);
     if (focus.iso) {
       // The bundled three.js has no orthographic camera: a camera far away with a very narrow angle looks the same.
-      const [x, y, z] = focus.at, far = 400;
+      const [x, y, z] = focus.at, far = 400, TURN = focus.turn;
       camera.fov = Math.atan(focus.height / 2 * taller / far) * 360 / Math.PI;
       Object.assign(camera, { near: far - 150, far: far + 150 });
       camera.position.set(x + far * Math.cos(TILT) * Math.sin(TURN), y + far * Math.sin(TILT), z + far * Math.cos(TILT) * Math.cos(TURN));
@@ -310,13 +232,10 @@ export async function createStage(canvas) {
     }
     renderer.render(scene, camera);
   }
-  // Prepare every model during loading, so that no card starts with a pause.
-  begin().street({ rails: [0] });
-  for (const name of ['tram', ...Object.keys(CARS)]) kit.model(name);
+  // Prepare every shader during loading, so that no card starts with a pause.
+  home();
   for (const id of HEROES) kit.hero(id);
-  kit.box(1, 1, 1, '#fff');
-  kit.box(1, 1, 1, '#fff', 0, 0, 0, { glow: true });
-  kit.camera([0, 5, 12], [0, 4, -10]);
+  kit.box(1, 1, 1, '#fff', 0, 0, 0, { opacity: 0.5 });
   await renderer.compileAsync(scene, camera);
   render(0);
 
