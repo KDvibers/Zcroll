@@ -18,12 +18,17 @@
   <div id="touch"></div>
 
   <section id="title">
-    <h1>Zcroll</h1>
+    <h1 aria-label="Zcroll"><span>Z</span>croll</h1>
     <div class="bottom">
-      <p>Лента, где каждая запись — игра. Три ошибки, и всё.</p>
-      <input id="name" maxlength="16" placeholder="Твоё имя" aria-label="Твоё имя" autocomplete="nickname" hidden>
-      <button class="big" id="daily" disabled>Лента дня</button>
-      <p class="small" id="note"></p>
+      <p>Лента, где каждая запись — игра.</p>
+      <div class="ticket">
+        <div class="ticketHead"><b>Лента дня</b><span id="ends"></span></div>
+        <div class="chips" id="counts" hidden><span id="playing"></span><span class="gold" id="sealedCount"></span></div>
+        <input id="name" maxlength="16" placeholder="Имя в таблице" aria-label="Имя в таблице" autocomplete="nickname" hidden>
+        <button class="big" id="daily" disabled>Играть</button>
+        <p class="small" id="note"></p>
+      </div>
+      <p class="small">Запечатай счёт до третьей ошибки, иначе он сгорит. Чужие счета скрыты до конца ленты.</p>
       <div class="row">
         <button class="plain" id="train" disabled>Загрузка…</button>
         <button class="plain" id="showOpened" hidden>Результаты</button>
@@ -40,9 +45,11 @@
   </section>
 
   <section id="end" hidden>
-    <div class="bottom">
+    <div class="head">
       <h2 id="endTitle"></h2>
       <p id="endScore"></p>
+    </div>
+    <div class="bottom">
       <p id="endText" aria-live="polite"></p>
       <button class="big" id="next"></button>
       <button class="plain" id="leave">На главную</button>

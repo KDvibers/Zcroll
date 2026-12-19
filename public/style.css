@@ -18,7 +18,18 @@ section{position:absolute;inset:0;display:flex;flex-direction:column;align-items
 button{font:inherit;color:inherit;cursor:pointer;pointer-events:auto;touch-action:manipulation}
 p{margin:0}
 h1,h2,.top b{margin:0;font-weight:700;line-height:1.05;letter-spacing:-.01em;text-wrap:balance}
-h1{margin-top:7vh;font-size:16cqw;font-weight:600;letter-spacing:.06em}
+/* The title is built like the island: a light top and layered clay and coral sides. */
+h1{margin-top:7vh;font-size:17cqw;letter-spacing:.04em;color:var(--stone);
+  text-shadow:0 .02em 0 var(--sand),0 .04em 0 var(--clay),0 .06em 0 var(--clay),0 .08em 0 var(--coral),0 .1em 0 var(--coral),0 .13em 0 #2f4f5a1a}
+h1 span{color:var(--mustard);text-shadow:0 .02em 0 #e9bd76,0 .04em 0 #d9aa63,0 .06em 0 #d9aa63,0 .08em 0 #c9a25e,0 .1em 0 #c9a25e,0 .13em 0 #2f4f5a1a}
+#title h1{animation:drop .8s .15s both cubic-bezier(.2,1.3,.4,1)}
+#title .bottom>*{animation:rise .5s both cubic-bezier(.2,1,.4,1)}
+#title .bottom>:nth-child(1){animation-delay:.45s}
+#title .bottom>:nth-child(2){animation-delay:.52s}
+#title .bottom>:nth-child(3){animation-delay:.59s}
+#title .bottom>:nth-child(4){animation-delay:.66s}
+#title .bottom>:nth-child(5){animation-delay:.73s}
+#title .bottom>:nth-child(6){animation-delay:.8s}
 h2{font-size:10.5cqw}
 .bottom{display:grid;justify-items:center;gap:12px;width:100%;max-width:400px;margin-top:auto;text-wrap:balance}
 .small{font-size:15px;color:var(--ink)}
@@ -31,6 +42,18 @@ h2{font-size:10.5cqw}
 .row{display:flex;gap:26px;flex-wrap:wrap;justify-content:center}
 #name{width:230px;height:50px;font:inherit;font-size:19px;text-align:center;color:var(--ink);background:var(--stone);border:0;border-bottom:3px solid var(--ink);border-radius:0;pointer-events:auto;user-select:text;-webkit-user-select:text}
 #name::placeholder{color:#2f4f5a80}
+/* The feed of the day as a ticket: when it closes, who plays, the name and the start, in one stone card. */
+.ticket{display:grid;gap:9px;width:100%;padding:11px 14px 15px;background:var(--stone);border-radius:2px;box-shadow:0 5px 0 var(--clay)}
+.ticketHead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:15px}
+.ticketHead b{font-size:17px}
+#ends{font-variant-numeric:tabular-nums;color:#2f4f5ab3}
+.chips{display:flex;gap:6px}
+.chips span{padding:4px 9px;font-size:14px;font-variant-numeric:tabular-nums;background:var(--sky);border-radius:2px}
+.chips .gold{background:var(--mustard)}
+.ticket #name,.ticket .big{width:100%}
+.ticket #name{height:44px;background:var(--sky)}
+.ticket #note{margin:0}
+.ticket #note:empty{display:none}
 #time{display:block;width:100%;height:4px;background:#2f4f5a26;border:0;border-radius:0;overflow:hidden;appearance:none}
 #time::-webkit-meter-inner-element,#time::-webkit-meter-bar{height:4px;background:none;border:0;border-radius:0}
 #time::-webkit-meter-optimum-value{background:currentColor}
@@ -55,14 +78,29 @@ h2{font-size:10.5cqw}
 #seal{position:absolute;left:50%;bottom:max(22px,env(safe-area-inset-bottom));min-width:200px;min-height:52px;font-size:18px;color:var(--ink);background:var(--mustard);box-shadow:0 6px 0 #c9a25e;translate:-50% 0}
 #seal:active{box-shadow:0 2px 0 #c9a25e}
 #seal[aria-pressed=true]{color:var(--stone);background:var(--coral);box-shadow:0 6px 0 #a3503a}
-#end,#opened{background:#f4d8c6f2}
-#endTitle{font-size:10cqw}
-#endScore{font-size:38cqw;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
-#opened{gap:16px}
+/* End screens: the title and the score above, the 3D vault in the middle (stage.vault), the words and buttons below. */
+.head{display:grid;justify-items:center;gap:2px;margin-top:7vh}
+#endTitle{font-size:11cqw}
+#endScore{font-size:17cqw;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+#endText{max-width:20em;padding:12px 16px;background:var(--stone);box-shadow:0 5px 0 var(--clay)}
+#endText:empty{display:none}
+#frame:is([data-vault=wait],[data-vault=failed]) #endScore{visibility:hidden} /* the number is on the block */
+#frame[data-vault=wait] #endTitle{animation:breathe 1s ease-in-out infinite alternate}
+/* The sealing moment: words appear only when the lid has closed over the score. */
+#frame[data-vault=sealed] .head{animation:rise .5s .95s both cubic-bezier(.2,1,.4,1)}
+#frame[data-vault=sealed] #endText{animation:rise .5s 1.35s both cubic-bezier(.2,1,.4,1)}
+#frame:is([data-vault=burned],[data-vault=failed]) #endTitle{color:#c4553a}
+#frame[data-vault=burned] #endScore{color:var(--clay)}
+#frame[data-vault=burned] .head{animation:rise .4s .5s both cubic-bezier(.2,1,.4,1)}
+#opened{gap:16px;background:var(--sky)}
 #opened h2{margin-top:4vh;font-size:9cqw}
-#list{flex:1;width:100%;max-width:420px;min-height:0;margin:0;padding:0;overflow-y:auto;list-style:none;pointer-events:auto;touch-action:pan-y}
-#list li{display:grid;grid-template-columns:2em 1fr auto;gap:10px;padding:13px 12px;text-align:left;border-bottom:2px solid #2f4f5a1f}
+#list{flex:1;width:100%;max-width:420px;min-height:0;margin:0;padding:4px 2px 8px;overflow-y:auto;list-style:none;pointer-events:auto;touch-action:pan-y}
+#list li{display:grid;grid-template-columns:2em 1fr auto;gap:10px;margin-bottom:10px;padding:13px 14px;text-align:left;background:var(--stone);box-shadow:0 4px 0 var(--clay)}
+#list span:first-child{color:#2f4f5a99;font-variant-numeric:tabular-nums}
 #list span:last-child{font-weight:700;font-variant-numeric:tabular-nums}
-#list .me{background:var(--stone);box-shadow:0 4px 0 var(--clay)}
+#list .me{background:var(--mustard);box-shadow:0 4px 0 #c9a25e}
+#list .me span:first-child{color:inherit}
 @keyframes rise{0%{transform:translateY(14px);opacity:0}100%{transform:none;opacity:1}}
-@media(prefers-reduced-motion:reduce){#command,#verdict,#fact{animation:none!important}}
+@keyframes breathe{to{opacity:.45}}
+@keyframes drop{0%{transform:translateY(-30px);opacity:0}100%{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){#command,#verdict,#fact,.head,#endText,#endTitle,#title h1,#title .bottom>*{animation:none!important}}

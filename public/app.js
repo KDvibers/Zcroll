@@ -12,6 +12,9 @@ const canvas = $('game'), frame = $('frame'), ghost = $('ghost');
 
 // http://localhost:3000/#card=tram plays only this card, for developers.
 const only = new URLSearchParams(location.hash.slice(1)).get('card'), cards = CARDS.filter(c => !only || c.id === only);
+// http://localhost:3000/#vault=sealed shows that end screen with a score of 7, for developers and for filming.
+const preview = new URLSearchParams(location.hash.slice(1)).get('vault');
+const VAULT_TITLES = { wait: 'Запечатываем…', sealed: 'Запечатано', failed: 'Не запечатано', burned: 'Сгорело', rest: 'Пройдено игр' };
 
 // phase: 'title' → 'intro' → 'play' → 'result' → (next card) … → 'end'
 // daily: the run counts for the feed of the day. sealing: stop and seal after this card.
@@ -106,17 +109,26 @@ async function playDaily() {
     $('daily').disabled = false;
   }
 }
+/** The end screens show the score as a gold block over a stone vault (stage.vault). */
+function vault(state, score) {
+  view = null;
+  frame.dataset.vault = state;
+  stage.vault(state, score);
+}
 /** The server replays the run. Its answer is the only score that counts. */
 async function seal() {
   phase = 'end';
   frame.dataset.phase = 'end';
+  vault('wait', feed.score);
   finish('Запечатываем…', feed.score, '', 'Подожди');
   $('next').disabled = true;
   try {
     const { score } = await sealRun(logs);
-    sound('bank');
+    vault('sealed', score);
+    sound('seal');
     finish('Запечатано', score, 'Другие игроки увидят твой счёт, только когда лента закончится.', 'На главную', home);
   } catch (error) {
+    vault('failed', feed.score);
     finish('Не запечатано', feed.score, error.message, 'Ещё раз', seal);
   }
 }
@@ -133,7 +145,12 @@ function finish(title, score, text, button, action) {
 function end() {
   phase = 'end';
   frame.dataset.phase = 'end';
-  if (daily) return finish('Сгорело', feed.score, 'Три ошибки, а счёт не запечатан. Новая попытка будет в следующей ленте.', 'На главную', home);
+  if (daily) {
+    vault('burned', feed.score);
+    sound('burn');
+    return finish('Сгорело', feed.score, 'Три ошибки, а счёт не запечатан. Новая попытка будет в следующей ленте.', 'На главную', home);
+  }
+  vault('rest', feed.score);
   const best = Number(memory.get('best')) || 0, record = feed.score > best;
   if (record) memory.set('best', feed.score);
   finish('Пройдено игр', feed.score, record ? 'Новый рекорд' : `Твой рекорд: ${best}`, 'Ещё раз', train);
@@ -148,16 +165,33 @@ async function home() {
     today = await look();
   } catch (error) {
     $('daily').disabled = true;
+    $('counts').hidden = true;
+    $('ends').textContent = '';
     $('note').textContent = error.message;
     return;
   }
-  const { state, score, playing, sealed, left, opened } = today, time = untilEnd(left);
+  const { state, score, playing, sealed, left, opened } = today;
   $('daily').disabled = state !== 'new';
   $('name').hidden = state !== 'new';
-  $('daily').textContent = { new: 'Лента дня', started: 'Попытка сгорела', sealed: `Запечатано: ${score}` }[state];
-  $('note').textContent = state === 'new' ? `Одна попытка. Играют: ${playing}, запечатали: ${sealed}` : `Запечатали: ${sealed}. Откроем через ${time}`;
+  $('daily').textContent = { new: 'Играть', started: 'Попытка сгорела', sealed: `Запечатано: ${score}` }[state];
+  $('counts').hidden = false;
+  $('playing').textContent = `Играют: ${playing}`;
+  $('sealedCount').textContent = `Запечатали: ${sealed}`;
+  $('note').textContent = '';
+  ends = Date.now() + left;
+  showEnds();
   $('showOpened').hidden = !opened.length;
 }
+/** The ticket on the main screen counts down to the end of the feed, every second. */
+let ends = 0, refreshed = 0;
+function showEnds() {
+  if (!today?.state) return;
+  const left = Math.max(0, ends - Date.now()), s = Math.ceil(left / 1000);
+  const time = s >= 3600 ? untilEnd(left) : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  $('ends').textContent = `${today.state === 'new' ? 'закроется' : 'итоги'} через ${time}`;
+  if (!left && refreshed !== ends) { refreshed = ends; home(); } // the feed has closed: ask for the next one
+}
+setInterval(() => { if (phase === 'title') showEnds(); }, 1000);
 function showOpened() {
   $('list').replaceChildren(...today.opened.map(run => {
     const row = document.createElement('li');
@@ -257,6 +291,11 @@ try {
   $('train').disabled = false;
   $('train').textContent = 'Тренировка';
   await home();
+  if (VAULT_TITLES[preview]) {
+    phase = frame.dataset.phase = 'end';
+    vault(preview, 7);
+    finish(VAULT_TITLES[preview], 7, '', 'На главную', home);
+  }
   requestAnimationFrame(now => { last = now; tick(now); });
 } catch (error) {
   console.error(error);
