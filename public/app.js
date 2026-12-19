@@ -151,11 +151,12 @@ async function home() {
     $('note').textContent = error.message;
     return;
   }
-  const { state, score, playing, sealed, left, opened } = today, time = untilEnd(left);
+  const { state, score, playing, sealed, left, opened, txid } = today, time = untilEnd(left);
   $('daily').disabled = state !== 'new';
   $('name').hidden = state !== 'new';
   $('daily').textContent = { new: 'Лента дня', started: 'Попытка сгорела', sealed: `Запечатано: ${score}` }[state];
   $('note').textContent = state === 'new' ? `Одна попытка. Играют: ${playing}, запечатали: ${sealed}` : `Запечатали: ${sealed}. Откроем через ${time}`;
+  if (txid) $('note').textContent += '. Твой счёт уже в Zcash';
   $('showOpened').hidden = !opened.length;
 }
 function showOpened() {
@@ -165,6 +166,7 @@ function showOpened() {
     for (const text of [run.place, run.name, run.score]) row.append(Object.assign(document.createElement('span'), { textContent: text }));
     return row;
   }));
+  $('proof').hidden = !today.proof;
   show('opened');
 }
 
@@ -247,6 +249,10 @@ addEventListener('keyup', e => { if (e.code === 'Space' || KEYS[e.code]) hold(fa
 $('train').onclick = train;
 $('daily').onclick = playDaily;
 $('showOpened').onclick = showOpened;
+$('copyKey').onclick = async () => {
+  await navigator.clipboard.writeText(`${today.proof.key} ${today.proof.height}`);
+  $('copyKey').textContent = 'Скопировано';
+};
 $('closeOpened').onclick = $('leave').onclick = home;
 $('seal').onclick = () => { sealing = !sealing; renderScore(); $('seal').blur(); };
 $('sound').onclick = () => { $('sound').setAttribute('aria-pressed', !toggle()); $('sound').blur(); };

@@ -1,7 +1,7 @@
 // The feed of the day: the same cards for everyone, one attempt each.
 // A player seals the score before losing all lives, and nobody sees any score until the day ends.
 import { DatabaseSync } from 'node:sqlite';
-import { createHmac, randomBytes } from 'node:crypto';
+import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { replay } from '../public/feed.js';
 
 const MINUTE = 60_000, TIMEZONE = 5 * 60 * MINUTE; // a day ends at midnight in Kazakhstan
@@ -12,7 +12,9 @@ const ACTION = /^(tap|press|release|left|right|up|down|pick:[\w-]{1,20})$/;
 export class Refusal extends Error {}
 
 type Log = [number, string][];
-type Run = { player: string; name: string; started: number; score: number | null };
+type Run = { player: string; name: string; started: number; score: number | null; txid: string | null };
+type Feed = { address: string; key: string; height: number };
+export type Waiting = { id: string; name: string; score: number; player: string };
 
 function isLog(log: unknown): log is Log {
   return Array.isArray(log) && log.length <= MAX_INPUTS && log.every(input =>
@@ -35,8 +37,10 @@ export class Daily {
       CREATE TABLE IF NOT EXISTS secret (value TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS runs (
         ends INTEGER NOT NULL, player TEXT NOT NULL, name TEXT NOT NULL, started INTEGER NOT NULL, score INTEGER,
-        PRIMARY KEY (ends, player)
-      );`);
+        txid TEXT, PRIMARY KEY (ends, player)
+      );
+      CREATE TABLE IF NOT EXISTS feeds (ends INTEGER PRIMARY KEY, address TEXT NOT NULL, key TEXT NOT NULL, height INTEGER NOT NULL);`);
+    if (!this.#db.prepare("SELECT 1 FROM pragma_table_info('runs') WHERE name = 'txid'").get()) this.#db.exec('ALTER TABLE runs ADD COLUMN txid TEXT');
     const saved = this.#db.prepare('SELECT value FROM secret').get();
     this.#secret = String(saved?.value ?? randomBytes(32).toString('hex'));
     if (!saved) this.#db.prepare('INSERT INTO secret VALUES (?)').run(this.#secret);
@@ -53,12 +57,17 @@ export class Daily {
     return this.#db.prepare('SELECT * FROM runs WHERE ends = ? AND player = ?').get(ends, player) as Run | undefined;
   }
 
+  #proof(ends: number) {
+    const { key, height } = this.feed(ends)!;
+    return { key, height };
+  }
+
   /** What a player may know now: counts of today, and the opened scores of the last finished feed. */
   look(player: string) {
     const ends = this.#ends, me = this.#run(ends, player);
     const counts = this.#db.prepare('SELECT count(*) AS playing, count(score) AS sealed FROM runs WHERE ends = ?').get(ends);
     const opened = this.#db.prepare(`
-      SELECT player, name, score, rank() OVER (ORDER BY score DESC) AS place FROM runs
+      SELECT ends, player, name, score, txid, rank() OVER (ORDER BY score DESC) AS place FROM runs
       WHERE score IS NOT NULL AND ends = (SELECT max(ends) FROM runs WHERE ends < ? AND score IS NOT NULL)
       ORDER BY place, name`).all(ends);
     return {
@@ -66,6 +75,9 @@ export class Daily {
       ...counts,
       state: !me ? 'new' : me.score === null ? 'started' : 'sealed',
       score: me?.score ?? null,
+      txid: me?.txid ?? null,
+      // The key is given only for a feed that has ended. It shows the results, it cannot spend.
+      proof: opened.some(run => run.txid) ? this.#proof(Number(opened[0].ends)) : null,
       opened: opened.map(run => ({ place: run.place, name: run.name, score: run.score, me: run.player === player }))
         .filter((run, i) => i < 50 || run.me),
     };
@@ -76,7 +88,7 @@ export class Daily {
     const clean = typeof name === 'string' ? name.replace(/\p{C}/gu, '').trim().slice(0, 16) : '';
     if (!clean) throw new Refusal('Напиши имя');
     const ends = this.#ends;
-    const { changes } = this.#db.prepare('INSERT OR IGNORE INTO runs VALUES (?, ?, ?, ?, NULL)').run(ends, player, clean, this.#now());
+    const { changes } = this.#db.prepare('INSERT OR IGNORE INTO runs (ends, player, name, started) VALUES (?, ?, ?, ?)').run(ends, player, clean, this.#now());
     if (!changes) throw new Refusal('Сегодня ты уже играл');
     return { seed: this.#seed(ends) };
   }
@@ -92,5 +104,28 @@ export class Daily {
     if (feed.over || !feed.score || tooFast) throw new Refusal('Забег не прошёл проверку');
     this.#db.prepare('UPDATE runs SET score = ? WHERE ends = ? AND player = ?').run(feed.score, ends, player);
     return { score: feed.score };
+  }
+
+  // ---- For the sealer, which writes results to Zcash
+
+  /** The oldest feed with results that are not in Zcash yet. */
+  waiting(limit: number) {
+    const runs = this.#db.prepare(`
+      SELECT ends, player, name, score FROM runs
+      WHERE score IS NOT NULL AND txid IS NULL AND ends = (SELECT min(ends) FROM runs WHERE score IS NOT NULL AND txid IS NULL)
+      LIMIT ?`).all(limit) as (Waiting & { ends: number })[];
+    // The id in a memo does not give away the player's own id, which works like a password.
+    const id = (player: string) => createHash('sha256').update(`zcroll ${runs[0].ends} ${player}`).digest('hex').slice(0, 12);
+    return { ends: runs[0]?.ends ?? 0, runs: runs.map(({ player, name, score }) => ({ id: id(player), player, name, score })) };
+  }
+  feed(ends: number) {
+    return this.#db.prepare('SELECT address, key, height FROM feeds WHERE ends = ?').get(ends) as Feed | undefined;
+  }
+  saveFeed(ends: number, feed: Feed) {
+    this.#db.prepare('INSERT INTO feeds VALUES (?, ?, ?, ?)').run(ends, feed.address, feed.key, feed.height);
+    return feed;
+  }
+  written(ends: number, runs: Waiting[], txid: string) {
+    for (const { player } of runs) this.#db.prepare('UPDATE runs SET txid = ? WHERE ends = ? AND player = ?').run(txid, ends, player);
   }
 }
