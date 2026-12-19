@@ -1,6 +1,13 @@
 // The 3D stage shared by all cards. A card gets `kit` and builds its scene from ready parts.
+// The look: a quiet isometric world of pastel blocks, seen from far away through a narrow lens, lit so that
+// every block shows three tones (light top, middle left side, dark right side).
 import * as THREE from './vendor/three.js';
 import { HEROES, loadHeroes, makeHero } from './heroes.js';
+import { COLORS } from './palette.js';
+
+export { COLORS };
+
+const TURN = Math.PI / 4, TILT = Math.atan(1 / Math.SQRT2); // the classic isometric view
 
 const HAZE = '#cfe0f0', ROAD = 3.95, CURB = 0.18, ASPECT = 9 / 16;
 const HOUSES = ['house_small', 'house_medium', 'house_small', 'house_large'];
@@ -23,20 +30,18 @@ export async function createStage(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   renderer.shadowMap.enabled = true;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.15;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, ASPECT, 0.1, 220);
   sky.mapping = THREE.EquirectangularReflectionMapping;
   sky.colorSpace = THREE.SRGBColorSpace;
-  scene.environment = sky;
-  scene.environmentIntensity = 0.6;
-  const ambient = new THREE.HemisphereLight('#e6f2ff', '#c9a98c', 1.5), sun = new THREE.DirectionalLight('#ffedcc', 3.4);
+  // Flat colours stay exactly as in COLORS: no tone mapping, a warm fill light and one sun from the upper left.
+  const LIGHT = { fill: 1.75, sun: 1.9 };
+  const ambient = new THREE.HemisphereLight('#fff6ee', '#f0c9b4', LIGHT.fill), sun = new THREE.DirectionalLight('#fffaf3', LIGHT.sun);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1536, 1536);
-  Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 34, bottom: -14, near: 1, far: 80 });
-  sun.shadow.normalBias = 0.04;
-  sun.position.set(-9, 22, 13);
-  sun.target.position.set(0, 0, -6);
+  Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 80 });
+  sun.shadow.normalBias = 0.03;
+  sun.position.set(6, 20, 13);
+  sun.target.position.set(0, 0, 0);
   scene.add(ambient, sun, sun.target);
 
   // ---- Models
@@ -76,7 +81,7 @@ export async function createStage(canvas) {
 
   // ---- One card's scene
 
-  let root = new THREE.Group(), heroes = [], own = [], sparks = [], focus = null;
+  let root = new THREE.Group(), heroes = [], own = [], sparks = [], frames = [], focus = null;
   scene.add(root);
   const keep = resource => { own.push(resource); return resource; };
   const raycaster = new THREE.Raycaster();
@@ -100,10 +105,10 @@ export async function createStage(canvas) {
       root.add(object);
       return object;
     },
-    /** Any geometry in a colour. options: { glow, opacity, metal, map }. */
-    mesh(geometry, color, { glow = false, opacity = 1, metal = 0, map = null } = {}) {
-      const Material = glow ? THREE.MeshBasicMaterial : THREE.MeshStandardMaterial;
-      const material = keep(new Material({ color, map, opacity, transparent: opacity < 1, ...(glow ? {} : { roughness: metal ? 0.3 : 0.7, metalness: metal }) }));
+    /** Any geometry in a colour, with flat faces. options: { glow (no shading), opacity, map }. */
+    mesh(geometry, color, { glow = false, opacity = 1, map = null } = {}) {
+      const Material = glow ? THREE.MeshBasicMaterial : THREE.MeshLambertMaterial;
+      const material = keep(new Material({ color, map, opacity, transparent: opacity < 1, ...(glow ? {} : { flatShading: true }) }));
       const mesh = new THREE.Mesh(keep(geometry), material);
       mesh.castShadow = mesh.receiveShadow = !glow && opacity === 1;
       root.add(mesh);
@@ -116,6 +121,24 @@ export async function createStage(canvas) {
     },
     /** A picture drawn with the 2D canvas API, for signs and screens: pass it as `map`. */
     texture: (w, h, paint) => keep(canvasTexture(w, h, paint)),
+    /** The isometric camera: it looks at `at` and sees `height` metres from the top to the bottom of a 9:16 frame. */
+    iso(at = [0, 0, 0], height = 16) { focus = { iso: true, at, height }; aim(); },
+    /** A point in the isometric view: `across` to the right of the screen, `up`, `near` towards the viewer. */
+    at(across, up = 0, near = 0) {
+      const c = Math.cos(TURN), s = Math.sin(TURN);
+      return [across * c + near * s, up, near * c - across * s];
+    },
+    /** The pastel void of the game, with a pale sun disc far behind the scene. */
+    sky(color = COLORS.sky, sunColor = COLORS.sun) {
+      scene.background = new THREE.Color(color);
+      scene.fog = null;
+      const disc = kit.mesh(new THREE.CircleGeometry(1, 48), sunColor, { glow: true });
+      disc.userData.sky = true;
+      aim();
+      return disc;
+    },
+    /** Runs every frame with the time step, for scenery that moves by itself. */
+    each(f) { frames.push(f); },
     /** A city street along z with houses and trees. The road is 7.9 wide, its middle is x = 0.
      *  rails: x of tram tracks. empty: sides (-1 left, 1 right) without houses and trees, for a camera there. */
     street({ rails = [], empty = [] } = {}) {
@@ -155,11 +178,11 @@ export async function createStage(canvas) {
       scene.fog = new THREE.Fog(back, 30, 90);
     },
     /** Multiplies the daylight: 0.15 is night. */
-    light(k) { ambient.intensity = 1.5 * k; sun.intensity = 3.4 * k; scene.environmentIntensity = 0.6 * k; scene.backgroundIntensity = k; },
+    light(k) { ambient.intensity = LIGHT.fill * k; sun.intensity = LIGHT.sun * k; scene.backgroundIntensity = k; },
     /** A puff of sparks. */
-    burst(x, y, z, color = '#ffd84d', count = 18) {
+    burst(x, y, z, color = COLORS.mustard, count = 18) {
       for (let i = 0; i < count; i++) {
-        const mesh = kit.box(0.16, 0.16, 0.16, color, x, y, z, { glow: true });
+        const mesh = kit.box(0.18, 0.18, 0.18, color, x, y, z);
         sparks.push({ mesh, life: 0.7, v: new THREE.Vector3((Math.random() - 0.5) * 9, Math.random() * 8, (Math.random() - 0.5) * 9) });
       }
     },
@@ -182,11 +205,28 @@ export async function createStage(canvas) {
     },
   };
 
+  // A screen narrower than 9:16 keeps the width of the picture and sees more above and below.
   function aim() {
     if (!focus) return;
-    const half = Math.tan(focus.angle * Math.PI / 360);
-    // A screen narrower than 9:16 keeps the width of the picture and sees more above and below.
-    camera.fov = Math.atan(half * Math.max(1, ASPECT / camera.aspect)) * 360 / Math.PI;
+    const taller = Math.max(1, ASPECT / camera.aspect);
+    if (focus.iso) {
+      // The bundled three.js has no orthographic camera: a camera far away with a very narrow angle looks the same.
+      const [x, y, z] = focus.at, far = 400;
+      camera.fov = Math.atan(focus.height / 2 * taller / far) * 360 / Math.PI;
+      Object.assign(camera, { near: far - 150, far: far + 150 });
+      camera.position.set(x + far * Math.cos(TILT) * Math.sin(TURN), y + far * Math.sin(TILT), z + far * Math.cos(TILT) * Math.cos(TURN));
+      camera.lookAt(x, y, z);
+      camera.updateProjectionMatrix();
+      for (const o of root.children) if (o.userData.sky) { // the sun stays behind everything, in the upper part of the frame
+        const back = 90, up = focus.height * 0.16, c = Math.cos(TILT), s = Math.sin(TILT);
+        o.position.set(x - (back * c + up * s) * Math.sin(TURN), y - back * s + up * c, z - (back * c + up * s) * Math.cos(TURN));
+        o.scale.setScalar(focus.height * 0.24);
+        o.lookAt(camera.position);
+      }
+      return;
+    }
+    Object.assign(camera, { near: 0.1, far: 220 });
+    camera.fov = Math.atan(Math.tan(focus.angle * Math.PI / 360) * taller) * 360 / Math.PI;
     camera.position.set(...focus.from);
     camera.lookAt(...focus.to);
     camera.updateProjectionMatrix();
@@ -207,10 +247,45 @@ export async function createStage(canvas) {
     for (const resource of own) resource.dispose();
     root = new THREE.Group();
     scene.add(root);
-    heroes = []; own = []; sparks = [];
-    scene.background = new THREE.Color('#222838');
+    heroes = []; own = []; sparks = []; frames = []; focus = null;
+    scene.background = new THREE.Color(COLORS.sky);
     scene.fog = null;
+    scene.environment = null;
     kit.light(1);
+    return kit;
+  }
+
+  /** The main screen: a small floating island with a tower, stairs, a wanderer and a key turning in the air. */
+  function home() {
+    const kit = begin(), { THREE: T } = kit;
+    kit.iso([0, -2, 0], 28);
+    kit.sky();
+    const island = kit.add(new T.Group()), put = (mesh, x, y, z) => { island.add(mesh); mesh.position.set(x, y, z); return mesh; };
+    put(kit.box(6, 1, 6, COLORS.stone), 0, -0.5, 0);
+    put(kit.box(5.4, 1.4, 5.4, COLORS.clay), 0, -1.7, 0);
+    put(kit.box(3.6, 1.2, 3.6, COLORS.coral), 0, -3, 0);
+    put(kit.mesh(new T.ConeGeometry(1.4, 2.4, 4, 1), COLORS.coral), 0, -4.8, 0).rotation.set(Math.PI, Math.PI / 4, 0);
+    put(kit.box(2, 5, 2, COLORS.sand), -1.9, 2.5, -1.9);
+    put(kit.box(2.4, 0.4, 2.4, COLORS.stone), -1.9, 5.2, -1.9);
+    for (let i = 0; i < 6; i++) put(kit.box(1.2, 0.8 * (i + 1), 0.8, COLORS.stone), 1.2, 0.4 * (i + 1), 2.4 - i * 0.8);
+    put(kit.box(0.5, 1.6, 0.5, COLORS.sage), 2.3, 0.8, -2.3);
+    put(kit.mesh(new T.ConeGeometry(0.9, 1.8, 6), COLORS.sage), 2.3, 2.3, -2.3);
+    const hero = kit.hero('hoodie');
+    island.add(hero.figure);
+    hero.figure.position.set(-1.9, 5.4, -1.9);
+    hero.figure.rotation.y = Math.PI / 4;
+    hero.play('idle');
+    const key = kit.add(new T.Group());
+    const ring = kit.mesh(new T.TorusGeometry(0.42, 0.16, 6, 6), COLORS.mustard), shaft = kit.box(0.2, 1.2, 0.2, COLORS.mustard, 0, -0.95, 0);
+    const bit = kit.box(0.36, 0.18, 0.2, COLORS.mustard, 0.25, -1.35, 0);
+    key.add(ring, shaft, bit);
+    let t = 0;
+    kit.each(dt => {
+      t += dt;
+      island.position.y = Math.sin(t * 0.9) * 0.12;
+      key.position.set(...kit.at(2.6, 6.6 + Math.sin(t * 1.6) * 0.25, 0.6));
+      key.rotation.y = t * 0.8;
+    });
     return kit;
   }
 
@@ -225,6 +300,7 @@ export async function createStage(canvas) {
   }
   function render(dt) {
     adapt(dt);
+    for (const f of frames) f(dt);
     for (const hero of heroes) hero.mixer.update(dt);
     for (const s of sparks) {
       s.life -= dt;
@@ -240,8 +316,9 @@ export async function createStage(canvas) {
   for (const id of HEROES) kit.hero(id);
   kit.box(1, 1, 1, '#fff');
   kit.box(1, 1, 1, '#fff', 0, 0, 0, { glow: true });
+  kit.camera([0, 5, 12], [0, 4, -10]);
   await renderer.compileAsync(scene, camera);
   render(0);
 
-  return { begin, render, kit };
+  return { begin, home, render, kit };
 }

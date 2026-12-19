@@ -30,6 +30,16 @@ export default {
 - `level` is 1, 2 or 3. A higher level must change the rules, not only the speed: a second target, a fake, the opposite goal.
 - Doing nothing must lose, and every round must be possible to win.
 
+## The look: quiet isometry
+
+Every card is a small scene of pastel blocks in the void, seen in isometry (see `public/cards/key.js`).
+
+- Start with `kit.iso(kit.at(0, y, 0), height)` and `kit.sky()`: the camera, the pastel background and a pale sun.
+- `kit.at(across, up, near)` gives a world point: `across` is to the right on the screen, `near` is towards the viewer. Blocks stay aligned to the world axes, so each one shows three tones.
+- Colours only from `COLORS` in `public/palette.js` (`import { COLORS } from '../palette.js'`). No neon, glow, gradients or text in the scene.
+- Build things from several `kit.box` and `kit.mesh` parts: a key is a shaft, teeth, a collar and a ring.
+- Keep the bottom 15% of the screen free of things to tap.
+
 ## view: the picture
 
 `view` runs once and builds the scene. `draw(ahead, dt)` runs every frame: it moves objects to match `game` and changes nothing in it. `ahead` is the time in seconds since the last tick, for smooth movement (`z + speed * ahead`).
@@ -40,12 +50,14 @@ Ready parts in `kit` (see `public/stage.js`):
 
 | Call | What it gives |
 |---|---|
-| `kit.camera([x,y,z], [x,y,z], angle)` | position, target, vertical angle. The frame is 9:16 |
+| `kit.iso(at, height)`, `kit.at(across, up, near)`, `kit.sky()` | isometric camera, a point in it, pastel background with a sun |
+| `kit.each(dt => {})` | something that moves by itself every frame |
+| `kit.camera([x,y,z], [x,y,z], angle)` | old perspective camera, only for cards not yet moved to the new look |
 | `kit.street({ rails, empty })` | city street along z, road 7.9 wide |
 | `kit.plaza(floor, background)` | plain coloured studio |
 | `kit.hero(id)` | `hoodie girl tee punk suit cop`; `.figure`, `.play('idle' 'walk' 'run' 'roll' 'fall' 'wave')` |
 | `kit.model(name)` | `tram taxi red green white blue orange tree lamp bollard planter manhole house_small house_medium house_large` |
-| `kit.box(w, h, d, color, x, y, z, { glow, opacity, metal, map })`, `kit.mesh(geometry, color, options)` | own shapes; `kit.THREE` has the geometries |
+| `kit.box(w, h, d, color, x, y, z, { glow, opacity, map })`, `kit.mesh(geometry, color, options)` | own shapes with flat faces; `kit.THREE` has the geometries |
 | `kit.texture(w, h, paint)` | a picture from the 2D canvas, pass it as `map` |
 | `kit.burst(x, y, z, color)`, `kit.light(0.2)` | sparks, night |
 

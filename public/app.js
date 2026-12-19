@@ -70,7 +70,7 @@ function finishCard() {
 }
 function renderScore() {
   $('score').textContent = feed.score;
-  $('lives').textContent = '♥'.repeat(feed.lives) + '♡'.repeat(LIVES - feed.lives);
+  $('lives').textContent = '◆'.repeat(feed.lives) + '◇'.repeat(LIVES - feed.lives);
   $('lives').setAttribute('aria-label', `Жизней: ${feed.lives}`);
   $('seal').hidden = !daily || !feed.score || feed.over;
   $('seal').setAttribute('aria-pressed', sealing);
@@ -139,6 +139,7 @@ function end() {
   finish('Пройдено игр', feed.score, record ? 'Новый рекорд' : `Твой рекорд: ${best}`, 'Ещё раз', train);
 }
 async function home() {
+  stage.home();
   phase = 'title';
   show('title');
   frame.dataset.phase = 'title';
@@ -253,8 +254,6 @@ $('sound').onclick = () => { $('sound').setAttribute('aria-pressed', !toggle());
 $('name').value = memory.get('name') ?? '';
 try {
   stage = await createStage(canvas);
-  stage.begin().street();
-  stage.kit.camera([0, 5, 12], [0, 4, -10]);
   $('train').disabled = false;
   $('train').textContent = 'Тренировка';
   await home();

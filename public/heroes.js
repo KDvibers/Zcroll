@@ -1,17 +1,18 @@
-// Heroes: Quaternius models (CC0) restyled for the game with cartoon proportions, smooth shading and bright clothes.
+// Heroes: Quaternius models (CC0) restyled for the game as quiet faceless figures in the colours of the stage.
 import * as THREE from './vendor/three.js';
 
 export const HEROES = ['hoodie', 'girl', 'tee', 'punk', 'suit', 'cop'];
-const SKIN = { Skin: '#f0b48a', Skin_Darker: '#d08c64', Eye: '#1c1210', Eyebrows: '#3a2015' };
-const PAINT = {
-  hoodie: { Body_Purple: '#ff5630', Feet_Purple: '#ff5630', White: '#ffffff', LightBlue: '#2f62b8', Hair: '#5b2c16' },
-  girl: { White: '#21c4ad', Orange: '#5a43c8', Grey: '#ffffff', Hair_Blond: '#ffc84a', Hair_Brown: '#e09a2c', Brown: '#2a1710' },
-  tee: { LightBrown: '#ffcc2e', White: '#ffffff', Red_Dark: '#ec2f3c', LightBlue: '#28508f', Hair: '#2b1a12' },
-  punk: { Black: '#262733', White: '#f4f4f4', Red: '#ff2b74', Red_Dark: '#c4124f', Earrings: '#ffd24a', LightBlue: '#3a6ea8' },
-  suit: { Suit: '#26365e', White: '#ffffff', Tie: '#f0313d', Black: '#15161c', Hair: '#1d1512' },
-  cop: { Swat: '#2c55a8', Swat_Black: '#18213a', Visor: '#8fd8ff' },
+/** Every hero is three colours: a cap that also covers the hair, the clothes, and the trousers. The face stays blank. */
+const LOOKS = {
+  hoodie: { cap: '#e07a5f', body: '#f3ede4', legs: '#5b7380' },
+  girl: { cap: '#f2cc8f', body: '#81b29a', legs: '#3d5a66' },
+  tee: { cap: '#7d9cc0', body: '#f2cc8f', legs: '#5b7380' },
+  punk: { cap: '#2f4f5a', body: '#e07a5f', legs: '#2f4f5a' },
+  suit: { cap: '#f3ede4', body: '#3d5a66', legs: '#2f4f5a' },
+  cop: { cap: '#1d343c', body: '#2f4f5a', legs: '#1d343c' },
 };
-const BONES = { Head: 1.5, WristL: 1.35, WristR: 1.35, FootL: 1.4, FootR: 1.4 };
+const SKIN = '#f6e7da', FEET = '#2f4f5a', FACE = ['Skin', 'Skin_Darker', 'Eye', 'Eyebrows'];
+const BONES = { Head: 1.05 };
 
 const files = {}, painted = new Map();
 
@@ -21,24 +22,16 @@ export async function loadHeroes() {
   await Promise.all(HEROES.map(async id => { files[id] = await loader.loadAsync(`/models/hero-${id}.glb`); }));
 }
 
-/** The original brows slant down to the nose and look angry: take the slant out and lift them a little. */
-function levelBrows(position) {
-  const points = Array.from({ length: position.count }, (_, i) => [Math.abs(position.getX(i)), position.getZ(i)]);
-  const mean = k => points.reduce((sum, p) => sum + p[k], 0) / points.length, x = mean(0), z = mean(1);
-  const slope = points.reduce((sum, p) => sum + (p[0] - x) * (p[1] - z), 0) / points.reduce((sum, p) => sum + (p[0] - x) ** 2, 0);
-  points.forEach((p, i) => position.setZ(i, p[1] - slope * (p[0] - x) + 0.035));
-}
 /** Geometry and material are made once per hero, so a crowd of twenty is cheap. */
 function paint(mesh, id) {
   if (painted.has(mesh)) return new THREE.SkinnedMesh(...painted.get(mesh));
-  const name = mesh.material.name, part = /_(Body|Feet|Legs|Head)/.exec(`${mesh.name} ${mesh.parent.name}`)?.[1];
-  const color = PAINT[id][`${part}_${name}`] ?? PAINT[id][name] ?? SKIN[name] ?? mesh.material.color;
+  const name = mesh.material.name, part = /_(Body|Feet|Legs|Head)/.exec(`${mesh.name} ${mesh.parent.name}`)?.[1], look = LOOKS[id];
+  const color = FACE.includes(name) ? SKIN : { Head: look.cap, Body: look.body, Legs: look.legs, Feet: FEET }[part] ?? look.body;
   const geometry = mesh.geometry.clone();
   geometry.deleteAttribute('normal');
-  if (name === 'Eyebrows') levelBrows(geometry.attributes.position);
   const smooth = THREE.mergeVertices(geometry, 1e-3);
   smooth.computeVertexNormals();
-  painted.set(mesh, [smooth, new THREE.MeshStandardMaterial({ color, roughness: name === 'Eye' ? 0.2 : 0.72 })]);
+  painted.set(mesh, [smooth, new THREE.MeshLambertMaterial({ color })]);
   return new THREE.SkinnedMesh(...painted.get(mesh));
 }
 
