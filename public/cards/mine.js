@@ -2,5 +2,8 @@
 import tram from './tram.js';
 import freeze from './freeze.js';
 import crowd from './crowd.js';
+import hide from './hide.js';
+import stack from './stack.js';
+import chase from './chase.js';
 
-export default [tram, freeze, crowd];
+export default [tram, freeze, crowd, hide, stack, chase];

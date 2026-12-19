@@ -27,7 +27,7 @@ function openCard() {
   phase = 'intro';
   clock = 0;
   $('command').textContent = card.command;
-  $('hint').textContent = round.level === 1 ? card.hint : '';
+  $('hint').textContent = [card.hint].flat()[round.level - 1] ?? '';
   $('twist').textContent = TWIST_NAMES[round.twist] ?? '';
   frame.dataset.twist = round.twist ?? '';
   frame.dataset.phase = 'intro';

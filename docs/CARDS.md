@@ -8,7 +8,7 @@ A card is one mini-game of 5-10 seconds in one file: `public/cards/<id>.js`. The
 export default {
   id: 'tram',                    // same as the file name
   command: 'Донеси письмо!',     // up to 18 characters, an order to the player
-  hint: 'Тап: шаг вперёд',       // how to control it, shown only the first time
+  hint: 'Тап: шаг вперёд',       // how to control it, shown only the first time; or a list with one line per level
   zcash: 'К переводу Zcash можно приложить сообщение. Чужие его не прочитают.', // up to 90 characters, true, shown after the card
   controls: 'tap',               // 'tap' | 'swipe' | 'hold' | 'pick'
   seconds: 9,                    // 4..12
