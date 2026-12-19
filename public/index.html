@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#161a26">
+<title>Zcroll</title>
+<meta name="description" content="Бесконечная лента мини-игр. Каждая длится несколько секунд.">
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<main id="frame" data-phase="title">
+  <canvas id="game"></canvas>
+  <canvas id="ghost" hidden></canvas>
+  <div id="dark"></div>
+  <div id="touch"></div>
+
+  <section id="title">
+    <h1>Zcroll</h1>
+    <div class="bottom">
+      <p>Лента, где каждая запись — игра. Три ошибки, и всё.</p>
+      <button class="big" id="play" disabled>Загрузка…</button>
+      <p class="small" id="record"></p>
+    </div>
+  </section>
+
+  <section id="hud" hidden>
+    <meter id="time" aria-label="Осталось времени" value="1"></meter>
+    <div class="top"><b id="score">0</b><span id="lives"></span><button id="sound" aria-pressed="true">Звук</button></div>
+    <div id="task"><p id="twist"></p><h2 id="command"></h2><p id="hint"></p></div>
+    <div id="result"><h2 id="verdict"></h2><p id="fact"></p></div>
+  </section>
+
+  <section id="end" hidden>
+    <div class="bottom">
+      <p>Пройдено игр</p>
+      <h2 id="endScore"></h2>
+      <p id="endText"></p>
+      <button class="big" id="again">Ещё раз</button>
+    </div>
+  </section>
+</main>
+</body>
+</html>

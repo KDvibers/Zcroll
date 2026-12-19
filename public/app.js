@@ -1,0 +1,180 @@
+import { Feed, LIVES, TICKS } from './feed.js';
+import { CARDS } from './cards/index.js';
+import { createStage } from './stage.js';
+import { sound, toggle, unlock } from './sound.js';
+
+const $ = id => document.getElementById(id);
+const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
+const best = {
+  get() { try { return Number(localStorage.getItem('best')) || 0; } catch { return 0; } },
+  set(value) { try { localStorage.setItem('best', value); } catch {} },
+};
+const INTRO = 0.75, RESULT = 1.15, SCROLL = 0.32; // seconds
+const TWIST_NAMES = { fast: 'Быстрее!', flip: 'Вверх ногами!', dark: 'Темно!' };
+const canvas = $('game'), frame = $('frame'), ghost = $('ghost');
+
+// http://localhost:3000/#card=tram plays only this card, for developers.
+const only = new URLSearchParams(location.hash.slice(1)).get('card'), cards = CARDS.filter(c => !only || c.id === only);
+
+// phase: 'title' → 'intro' → 'play' → 'result' → (next card) … → 'end'
+let stage, feed, round, view, phase = 'title', clock = 0, spare = 0, last = 0, queue = [];
+
+function openCard() {
+  round = feed.next();
+  const { card } = round;
+  view = card.view(stage.begin(), round.game);
+  queue = [];
+  spare = 0;
+  phase = 'intro';
+  clock = 0;
+  $('command').textContent = card.command;
+  $('hint').textContent = round.level === 1 ? card.hint : '';
+  $('twist').textContent = TWIST_NAMES[round.twist] ?? '';
+  frame.dataset.twist = round.twist ?? '';
+  frame.dataset.phase = 'intro';
+  moveLight(0.5, 0.5);
+  renderScore();
+}
+/** The finished card slides up like a post in a feed, the next one comes from below. */
+function scrollNext() {
+  stage.render(0);
+  ghost.width = canvas.width;
+  ghost.height = canvas.height;
+  ghost.getContext('2d').drawImage(canvas, 0, 0);
+  ghost.dataset.twist = round.twist ?? '';
+  openCard();
+  for (const [el, from, to] of [[ghost, '0', '-100%'], [canvas, '100%', '0']]) {
+    const turn = el === canvas ? round.twist === 'flip' : ghost.dataset.twist === 'flip';
+    const at = y => ({ transform: `translateY(${y})${turn ? ' rotate(180deg)' : ''}` });
+    el.animate([at(from), at(to)], { duration: SCROLL * 1000, easing: 'cubic-bezier(.3,.9,.3,1)' });
+  }
+  ghost.hidden = false;
+  setTimeout(() => { ghost.hidden = true; }, SCROLL * 1000 - 20);
+  sound('turn');
+}
+function finishCard() {
+  feed.finish(round);
+  phase = 'result';
+  clock = 0;
+  const won = round.result === 'win';
+  frame.dataset.phase = round.result;
+  $('verdict').textContent = won ? 'Есть!' : 'Мимо';
+  $('fact').textContent = round.card.zcash;
+  sound(won ? 'win' : 'lose');
+  renderScore();
+}
+function renderScore() {
+  $('score').textContent = feed.score;
+  $('lives').textContent = '♥'.repeat(feed.lives) + '♡'.repeat(LIVES - feed.lives);
+  $('lives').setAttribute('aria-label', `Жизней: ${feed.lives}`);
+}
+function start() {
+  unlock();
+  feed = new Feed(newSeed(), cards);
+  $('title').hidden = $('end').hidden = true;
+  $('hud').hidden = false;
+  openCard();
+}
+function end() {
+  phase = 'end';
+  const record = feed.score > best.get();
+  if (record) best.set(feed.score);
+  $('endScore').textContent = feed.score;
+  $('endText').textContent = record ? 'Новый рекорд' : `Твой рекорд: ${best.get()}`;
+  $('hud').hidden = true;
+  $('end').hidden = false;
+  frame.dataset.phase = 'end';
+}
+
+function tick(now) {
+  requestAnimationFrame(tick);
+  if (now - last < 10) return; // a 240 Hz screen does not need 240 pictures a second
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  clock += dt;
+  if (phase === 'intro' && clock >= INTRO) {
+    phase = 'play';
+    frame.dataset.phase = 'play';
+    if (holding && controls() === 'hold') queue.push('press'); // the finger was already down
+  }
+  if (phase === 'play') {
+    for (spare += dt * TICKS * round.pace; spare >= 1 && !round.result; spare--) round.step(queue.shift());
+    $('time').value = round.timeLeft;
+    if (round.result) { spare = 0; finishCard(); }
+  }
+  if (phase === 'result' && clock >= RESULT) feed.over ? end() : scrollNext();
+  view?.draw(phase === 'play' ? spare / TICKS : 0, dt);
+  stage.render(phase === 'play' ? dt * round.pace : dt);
+}
+
+// ---- Controls: a card asks for 'tap', 'swipe', 'hold' or 'pick'
+
+const KEYS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down' };
+const OPPOSITE = { left: 'right', right: 'left', up: 'down', down: 'up' };
+const live = () => phase === 'play' || (phase === 'intro' && clock > INTRO / 2);
+const send = action => { if (live() && queue.length < 4) queue.push(action); };
+const controls = () => round?.card.controls;
+/** On an upside-down card a swipe follows the picture. */
+const swipe = way => send(round.twist === 'flip' ? OPPOSITE[way] : way);
+let touch = null, holding = false;
+
+function hold(down) {
+  if (holding === down) return;
+  holding = down;
+  if (phase === 'play' && controls() === 'hold') queue.push(down ? 'press' : 'release');
+}
+function moveLight(x, y) {
+  frame.style.setProperty('--x', `${x * 100}%`);
+  frame.style.setProperty('--y', `${y * 100}%`);
+}
+function point(e) {
+  const box = frame.getBoundingClientRect();
+  return { x: (e.clientX - box.left) / box.width, y: (e.clientY - box.top) / box.height };
+}
+$('touch').addEventListener('pointerdown', e => {
+  if (phase === 'result' && clock > 0.35 && !feed.over) { scrollNext(); return; }
+  if (controls() === 'hold') { hold(true); return; }
+  if (!live()) return;
+  const at = point(e), flip = round.twist === 'flip';
+  moveLight(at.x, at.y);
+  if (controls() === 'tap') send('tap');
+  else if (controls() === 'pick') {
+    const id = view.pick(flip ? 1 - at.x : at.x, flip ? 1 - at.y : at.y);
+    if (id !== null && id !== undefined) send(`pick:${id}`);
+  } else touch = { x: e.clientX, y: e.clientY };
+});
+addEventListener('pointermove', e => {
+  if (round?.twist === 'dark' && round.card.controls === 'pick') { const at = point(e); moveLight(at.x, at.y); }
+  if (!touch) return;
+  const dx = e.clientX - touch.x, dy = e.clientY - touch.y;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
+  touch = null; // one swipe is one move
+  swipe(Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down');
+});
+for (const name of ['pointerup', 'pointercancel', 'blur']) addEventListener(name, () => {
+  if (touch && name === 'pointerup') send('tap');
+  touch = null;
+  hold(false);
+});
+addEventListener('keydown', e => {
+  if (e.repeat || !['intro', 'play'].includes(phase)) return;
+  if (e.code === 'Space') { e.preventDefault(); controls() === 'hold' ? hold(true) : send('tap'); }
+  else if (KEYS[e.code]) { e.preventDefault(); if (controls() === 'swipe') swipe(KEYS[e.code]); else if (controls() === 'tap') send('tap'); else hold(true); }
+});
+addEventListener('keyup', e => { if (e.code === 'Space' || KEYS[e.code]) hold(false); });
+$('play').onclick = $('again').onclick = start;
+$('sound').onclick = () => { $('sound').setAttribute('aria-pressed', !toggle()); $('sound').blur(); };
+
+$('record').textContent = best.get() ? `Твой рекорд: ${best.get()}` : '';
+try {
+  stage = await createStage(canvas);
+  stage.begin().street();
+  stage.kit.camera([0, 5, 12], [0, 4, -10]);
+  $('play').disabled = false;
+  $('play').textContent = 'Играть';
+  requestAnimationFrame(now => { last = now; tick(now); });
+} catch (error) {
+  console.error(error);
+  $('play').textContent = 'Ошибка';
+  $('record').textContent = 'Не получилось загрузить 3D. Обнови страницу или открой её в другом браузере.';
+}
