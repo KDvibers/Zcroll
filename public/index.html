@@ -31,7 +31,7 @@
       <p class="small">Запечатай счёт до третьей ошибки, иначе он сгорит. Чужие счета скрыты до конца ленты.</p>
       <div class="row">
         <button class="plain" id="train" disabled>Загрузка…</button>
-        <button class="plain" id="showOpened" hidden>Результаты</button>
+        <button class="plain" id="showOpened" >Лидеры</button>
       </div>
     </div>
   </section>
@@ -57,8 +57,19 @@
   </section>
 
   <section id="opened" hidden>
-    <h2>Печати сняты</h2>
+    <h2>Лидеры</h2>
+    <div class="tabs">
+      <button class="plain" id="tabLast" aria-pressed="true">Прошлая лента</button>
+      <button class="plain" id="tabAll" aria-pressed="false">За всё время</button>
+    </div>
     <ol id="list"></ol>
+    <p class="small" id="empty" hidden>Пока пусто. Счета откроются, когда закончится первая лента.</p>
+    <div id="prize" hidden>
+      <b>Ты на первом месте!</b>
+      <p class="small" id="prizeNote" aria-live="polite"></p>
+      <input id="address" maxlength="320" placeholder="Адрес utest1…" aria-label="Тестовый адрес Zcash" autocomplete="off" spellcheck="false">
+      <button class="big" id="claim">Забрать приз</button>
+    </div>
     <div id="proof" hidden>
       <p class="small">Счета записаны в Zcash. Ключ просмотра покажет их любому.</p>
       <button class="plain" id="copyKey">Скопировать ключ</button>

@@ -8,6 +8,8 @@ const MINUTE = 60_000, TIMEZONE = 5 * 60 * MINUTE; // a day ends at midnight in 
 const MAX_CARDS = 400, MAX_INPUTS = 800;
 const ACTION = /^(tap|press|release|left|right|up|down|pick:[\w-]{1,20})$/;
 
+const ADDRESS = /^utest1[02-9ac-hj-np-z]{80,300}$/; // a testnet address with a shielded part
+
 /** An error the player may see. */
 export class Refusal extends Error {}
 
@@ -39,7 +41,8 @@ export class Daily {
         ends INTEGER NOT NULL, player TEXT NOT NULL, name TEXT NOT NULL, started INTEGER NOT NULL, score INTEGER,
         txid TEXT, PRIMARY KEY (ends, player)
       );
-      CREATE TABLE IF NOT EXISTS feeds (ends INTEGER PRIMARY KEY, address TEXT NOT NULL, key TEXT NOT NULL, height INTEGER NOT NULL);`);
+      CREATE TABLE IF NOT EXISTS feeds (ends INTEGER PRIMARY KEY, address TEXT NOT NULL, key TEXT NOT NULL, height INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS prizes (ends INTEGER PRIMARY KEY, address TEXT NOT NULL, score INTEGER NOT NULL, txid TEXT);`);
     if (!this.#db.prepare("SELECT 1 FROM pragma_table_info('runs') WHERE name = 'txid'").get()) this.#db.exec('ALTER TABLE runs ADD COLUMN txid TEXT');
     const saved = this.#db.prepare('SELECT value FROM secret').get();
     this.#secret = String(saved?.value ?? randomBytes(32).toString('hex'));
@@ -62,6 +65,14 @@ export class Daily {
     return { key, height };
   }
 
+  /** The last feed that has ended with sealed scores, and its winner. Of equal scores the earlier start wins. */
+  #winner() {
+    return this.#db.prepare(`
+      SELECT ends, player, score FROM runs
+      WHERE score IS NOT NULL AND ends = (SELECT max(ends) FROM runs WHERE ends < ? AND score IS NOT NULL)
+      ORDER BY score DESC, started, player LIMIT 1`).get(this.#ends) as { ends: number; player: string; score: number } | undefined;
+  }
+
   /** What a player may know now: counts of today, and the opened scores of the last finished feed. */
   look(player: string) {
     const ends = this.#ends, me = this.#run(ends, player);
@@ -70,6 +81,14 @@ export class Daily {
       SELECT ends, player, name, score, txid, rank() OVER (ORDER BY score DESC) AS place FROM runs
       WHERE score IS NOT NULL AND ends = (SELECT max(ends) FROM runs WHERE ends < ? AND score IS NOT NULL)
       ORDER BY place, name`).all(ends);
+    // The best opened score of every player, over all feeds that have ended.
+    const leaders = this.#db.prepare(`
+      SELECT player, name, max(score) AS score, rank() OVER (ORDER BY max(score) DESC) AS place FROM runs
+      WHERE score IS NOT NULL AND ends < ? GROUP BY player ORDER BY place, name`).all(ends);
+    const rows = (runs: typeof opened) => runs.map(run => ({ place: run.place, name: run.name, score: run.score, me: run.player === player }))
+      .filter((run, i) => i < 50 || run.me);
+    const written = opened.some(run => run.txid), winner = this.#winner();
+    const prize = winner && this.#db.prepare('SELECT txid FROM prizes WHERE ends = ?').get(winner.ends);
     return {
       left: ends - this.#now(),
       ...counts,
@@ -77,9 +96,11 @@ export class Daily {
       score: me?.score ?? null,
       txid: me?.txid ?? null,
       // The key is given only for a feed that has ended. It shows the results, it cannot spend.
-      proof: opened.some(run => run.txid) ? this.#proof(Number(opened[0].ends)) : null,
-      opened: opened.map(run => ({ place: run.place, name: run.name, score: run.score, me: run.player === player }))
-        .filter((run, i) => i < 50 || run.me),
+      proof: written ? this.#proof(Number(opened[0].ends)) : null,
+      opened: rows(opened),
+      leaders: rows(leaders),
+      // Only the winner sees the prize. Without a wallet there is none.
+      prize: !written || winner?.player !== player ? null : !prize ? 'free' : prize.txid ? 'sent' : 'waiting',
     };
   }
 
@@ -106,6 +127,18 @@ export class Daily {
     return { score: feed.score };
   }
 
+  /** The winner of the last feed says where to send the prize. Until it is sent, the address may be corrected. */
+  claim(player: string, address: unknown) {
+    const winner = this.#winner();
+    if (winner?.player !== player) throw new Refusal('Приз получает первое место последней ленты');
+    const clean = typeof address === 'string' ? address.trim() : '';
+    if (!ADDRESS.test(clean)) throw new Refusal('Нужен тестовый адрес Zcash, он начинается с utest1');
+    this.#db.prepare(`
+      INSERT INTO prizes (ends, address, score) VALUES (?, ?, ?)
+      ON CONFLICT (ends) DO UPDATE SET address = excluded.address WHERE txid IS NULL`).run(winner.ends, clean, winner.score);
+    return {};
+  }
+
   // ---- For the sealer, which writes results to Zcash
 
   /** The oldest feed with results that are not in Zcash yet. */
@@ -117,6 +150,13 @@ export class Daily {
     // The id in a memo does not give away the player's own id, which works like a password.
     const id = (player: string) => createHash('sha256').update(`zcroll ${runs[0].ends} ${player}`).digest('hex').slice(0, 12);
     return { ends: runs[0]?.ends ?? 0, runs: runs.map(({ player, name, score }) => ({ id: id(player), player, name, score })) };
+  }
+  /** Prizes that were claimed and not sent yet. */
+  unpaid() {
+    return this.#db.prepare('SELECT ends, address, score FROM prizes WHERE txid IS NULL ORDER BY ends').all() as { ends: number; address: string; score: number }[];
+  }
+  paid(ends: number, txid: string) {
+    this.#db.prepare('UPDATE prizes SET txid = ? WHERE ends = ?').run(txid, ends);
   }
   feed(ends: number) {
     return this.#db.prepare('SELECT address, key, height FROM feeds WHERE ends = ?').get(ends) as Feed | undefined;

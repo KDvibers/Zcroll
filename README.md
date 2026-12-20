@@ -13,7 +13,7 @@ An endless feed of mini-games about privacy, for Zcash Build Weekend, category G
 
 Every post in the feed is a game of 5-10 seconds. Win it and the feed scrolls to the next one, faster and with surprises: in the dark, upside down, on higher levels with new rules. Three mistakes end the run. Every card shows one idea behind Zcash, such as hiding among others or a sealed message.
 
-**Feed of the day.** Everyone gets the same cards and one attempt. After any card a player can seal the score and stop, or keep scrolling. Three mistakes before sealing burn the score. Nobody sees other scores until the day ends at midnight in Kazakhstan. That is what makes sealing a risk: with open scores the last player would simply score one more than the leader and stop.
+**Feed of the day.** Everyone gets the same cards and one attempt. After any card a player can seal the score and stop, or keep scrolling. Three mistakes before sealing burn the score. Nobody sees other scores until the day ends at midnight in Kazakhstan. Then the leaderboard opens: the last feed and the best scores of all time. That is what makes sealing a risk: with open scores the last player would simply score one more than the leader and stop.
 
 Points have no monetary value. There is no real-money gambling.
 
@@ -28,6 +28,8 @@ Zcash testnet, through [zcash.js](https://github.com/zcashlabs/zcashjs):
 ```sh
 npm run open-feed -- <viewing key> <height>
 ```
+
+4. **Prize.** When a feed ends, its winner can enter a testnet address, and the game sends 0.01 testnet ZEC there as a shielded payment with the score in the memo. Nobody pays to take part, and testnet coins have no value.
 
 The button "Скопировать ключ" on the results screen copies both values.
 
