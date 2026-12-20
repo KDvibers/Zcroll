@@ -6,11 +6,11 @@ A card is one mini-game of 5-10 seconds in one file: `public/cards/<id>.js`. The
 
 ```js
 export default {
-  id: 'tram',                    // same as the file name
-  command: 'Донеси письмо!',     // up to 18 characters, an order to the player
-  hint: 'Тап: шаг вперёд',       // how to control it, shown only the first time; or a list with one line per level
-  zcash: 'К переводу Zcash можно приложить сообщение. Чужие его не прочитают.', // up to 90 characters, true, shown after the card
-  controls: 'tap',               // 'tap' | 'swipe' | 'hold' | 'pick'
+  id: 'freeze',                  // same as the file name
+  command: 'Замри!',             // up to 18 characters, an order to the player
+  hint: 'Держи: бежать',         // how to control it, shown only the first time; or a list with one line per level
+  zcash: 'Открытый перевод видят все. Скрытый не видит никто посторонний.', // up to 90 characters, true, shown after the card
+  controls: 'hold',              // 'tap' | 'swipe' | 'hold' | 'pick'
   seconds: 9,                    // 4..12
   timeout: 'lose',               // optional: 'win' when surviving is the goal
   twists: ['fast', 'flip', 'dark'], // optional: which twists suit the card, all by default
@@ -51,7 +51,7 @@ Ready parts in `kit` (see `public/stage.js`):
 | Call | What it gives |
 |---|---|
 | `kit.iso(at, height, turn)`, `kit.at(across, up, near)`, `kit.sky()` | isometric camera (a smaller `turn` makes a long road along z run up the screen), a point in it, pastel background with a sun |
-| `kit.group(...meshes)`, `kit.copy(group)` | one object made of parts; a cheap copy of it for many trams or people |
+| `kit.group(...meshes)`, `kit.copy(group)` | one object made of parts; a cheap copy of it for many things |
 | `kit.hero(id)` | faceless figures `hoodie girl tee punk suit cop`; `.figure`, `.play('idle' 'walk' 'run' 'roll' 'fall' 'wave')` |
 | `kit.box(w, h, d, color, x, y, z, { glow, opacity, map })`, `kit.mesh(geometry, color, options)` | own shapes with flat faces; `kit.THREE` has the geometries |
 | `kit.texture(w, h, paint)` | a picture from the 2D canvas, pass it as `map` |
@@ -65,4 +65,4 @@ One unit is a metre, people are 1.8 tall, y is up, models face +z. Show the resu
 
 1. Add the card to `public/cards/mine.js` or `public/cards/friend.js` (each developer has one file).
 2. `npm test` checks every card: the bot wins at least 98 of 100 rounds on every level, doing nothing loses, replays match.
-3. `npm start`, then http://localhost:3000/#card=tram plays only this card. Reload the page after changing the address.
+3. `npm start`, then http://localhost:3000/#card=freeze plays only this card. Reload the page after changing the address.

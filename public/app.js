@@ -10,7 +10,7 @@ const INTRO = 0.75, RESULT = 1.15, SCROLL = 0.32; // seconds
 const TWIST_NAMES = { fast: 'Быстрее!', flip: 'Вверх ногами!', dark: 'Темно!' };
 const canvas = $('game'), frame = $('frame'), ghost = $('ghost');
 
-// http://localhost:3000/#card=tram plays only this card, for developers.
+// http://localhost:3000/#card=freeze plays only this card, for developers.
 const only = new URLSearchParams(location.hash.slice(1)).get('card'), cards = CARDS.filter(c => !only || c.id === only);
 // http://localhost:3000/#vault=sealed shows that end screen with a score of 7, for developers and for filming.
 const preview = new URLSearchParams(location.hash.slice(1)).get('vault');

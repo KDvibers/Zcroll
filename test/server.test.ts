@@ -10,7 +10,7 @@ test('serves the game and nothing outside public/', async t => {
   const { port } = app.address() as AddressInfo;
   const status = (path: string) => new Promise(done => request({ port, path }, res => { res.resume(); done(res.statusCode); }).end());
   assert.equal(await status('/'), 200);
-  assert.equal(await status('/cards/tram.js'), 200);
+  assert.equal(await status('/cards/freeze.js'), 200);
   const post = (path: string, type = 'application/json', player: unknown = crypto.randomUUID()) =>
     fetch(`http://localhost:${port}${path}`, { method: 'POST', headers: { 'content-type': type }, body: JSON.stringify({ player }) }).then(r => r.status);
   assert.equal(await post('/api/look'), 200);

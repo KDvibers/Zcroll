@@ -97,7 +97,7 @@ export async function createStage(canvas) {
       root.add(group);
       return group;
     },
-    /** A copy of an object made with kit.group, sharing its shapes and colours: cheap for many trams or people. */
+    /** A copy of an object made with kit.group, sharing its shapes and colours: cheap for many things. */
     copy(object) { const copy = object.clone(); root.add(copy); return copy; },
     /** Multiplies the daylight: 0.15 is night. */
     light(k) { ambient.intensity = LIGHT.fill * k; sun.intensity = LIGHT.sun * k; scene.backgroundIntensity = k; },
