@@ -79,9 +79,7 @@ The code was written with Claude Code (Claude Opus 5.5). Third-party work in thi
 
 - three.js r187 (MIT), bundled in `public/vendor`;
 - 3D models, repacked, recoloured and simplified in `public/models`:
-  - Quaternius: heroes and guard (Ultimate Modular Men, [Hoodie Character](https://poly.pizza/m/gKLBoRsyKe), [Animated Woman](https://poly.pizza/m/qJ2gsTUBHL)), buildings and street (Downtown City MegaKit), [tree](https://poly.pizza/m/qZtx0AHhcy), cars ([1](https://poly.pizza/m/unqqkULtRU), [2](https://poly.pizza/m/xsMtZhBkxL), [3](https://poly.pizza/m/OyqKvX9xNh)), all CC0;
-  - [Tram](https://poly.pizza/m/98JH5DuO2z0) and [Taxi](https://poly.pizza/m/fet47VieV0L) by Poly by Google, [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/), via Poly Pizza;
-  - sky photo [Kloofendal 48d Partly Cloudy](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) by Greg Zaal and Jarod Guest, Poly Haven (CC0);
+  - Quaternius: heroes and guard (Ultimate Modular Men, [Hoodie Character](https://poly.pizza/m/gKLBoRsyKe), [Animated Woman](https://poly.pizza/m/qJ2gsTUBHL)), all CC0. The other scenes are built from simple shapes in code;
 - [zcash.js](https://github.com/zcashlabs/zcashjs) (MIT) and [@scure/bip39](https://github.com/paulmillr/scure-bip39) (MIT), installed from npm;
 - Dela Gothic One and Golos Text fonts (SIL Open Font License), in `public/fonts`.
 

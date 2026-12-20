@@ -19,7 +19,7 @@ function tone(from, to, length, { type = 'triangle', volume = 0.16, delay = 0 } 
   wave.start(start);
   wave.stop(start + length);
 }
-function noise(length, pitch, volume) {
+function noise(length, pitch, volume, delay = 0) {
   const buffer = audio.createBuffer(1, audio.sampleRate * length, audio.sampleRate), data = buffer.getChannelData(0);
   for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
   const source = audio.createBufferSource(), filter = audio.createBiquadFilter(), gain = audio.createGain();
@@ -28,7 +28,7 @@ function noise(length, pitch, volume) {
   filter.frequency.value = pitch;
   gain.gain.value = volume;
   source.connect(filter).connect(gain).connect(audio.destination);
-  source.start();
+  source.start(audio.currentTime + delay);
 }
 
 const SOUNDS = {
@@ -52,5 +52,18 @@ const SOUNDS = {
   win: () => [659, 880, 1175].forEach((f, i) => tone(f, f, 0.16, { delay: i * 0.06 })),
   lose() { noise(0.25, 500, 0.5); tone(260, 90, 0.35, { type: 'square', volume: 0.08 }); },
   bank: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.25, { delay: i * 0.08 })),
+  /** Timed to the vault on the end screen: the block lands (0.42 s), the lids shut (0.85 s), the seal rings. */
+  seal() {
+    tone(330, 520, 0.25, { volume: 0.08 });
+    noise(0.25, 300, 0.9, 0.42);
+    tone(140, 55, 0.35, { type: 'sine', volume: 0.35, delay: 0.42 });
+    noise(0.06, 3000, 0.35, 0.85);
+    [784, 1047, 1568].forEach((f, i) => tone(f, f, 0.5, { volume: 0.1, delay: 0.95 + i * 0.09 }));
+  },
+  /** The island falls apart: a low slide and stones knocking as they go. */
+  burn() {
+    tone(260, 50, 1.2, { type: 'sawtooth', volume: 0.07 });
+    for (let i = 0; i < 6; i++) noise(0.09, 500 - i * 50, 0.45, 0.15 + i * 0.13);
+  },
 };
 export function sound(name) { if (audio && !muted) SOUNDS[name]?.(); }
