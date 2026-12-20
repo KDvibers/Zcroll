@@ -1,6 +1,7 @@
 // Zcash testnet: sealed results travel in the encrypted memos of shielded payments.
 // Every feed has its own account, so its viewing key opens that feed and nothing else.
 import { setDefaultResultOrder } from 'node:dns';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { accountIndex, createLightClient, createWalletClient, resolveBirthday, viewing } from '@zcashlabs/zcash.js';
 
 setDefaultResultOrder('ipv4first');
@@ -18,6 +19,11 @@ const openWallet = () => createWalletClient(SERVER, {
   ...NETWORK, storage: { kind: 'memory' }, confirmations: { trusted: 1, untrusted: 1, allowZeroConfirmationShielding: false },
 });
 const openLight = () => createLightClient(SERVER, NETWORK);
+
+/** One sync may leave details of transactions to look up. Until then memos are missing and the wallet refuses to pay. */
+async function syncFully(wallet: Awaited<ReturnType<typeof openWallet>>) {
+  for (let round = 0; round < 10 && (await wallet.sync()).enhancement.actionable; round++);
+}
 
 export function writeMemo(feed: number, { id, name, score }: Sealed) {
   return JSON.stringify({ game: 'zcroll', feed, id, name, score });
@@ -50,9 +56,8 @@ export async function openBank(bank: Bank) {
       return (await wallet.addresses.next({ accountId: account.id, request: SHIELDED })).address;
     },
     async balance() {
-      // The wallet refuses to pay while a sync has left details of transactions to look up.
-      for (let round = 0; round < 10 && (await wallet.sync()).enhancement.actionable; round++);
-      return (await wallet.getBalance({ accountId: account.id })).amounts?.spendable ?? 0n;
+      await syncFully(wallet);
+      return (await wallet.getBalance({ accountId: account.id })).amounts?.ironwood.spendable ?? 0n;
     },
     /** Address and viewing key of one feed. `height` is where reading should start. */
     async feed(ends: number) {
@@ -73,8 +78,13 @@ export async function openBank(bank: Bank) {
         accountId: account.id, idempotencyKey: crypto.randomUUID(),
         payments: runs.map(run => ({ to: address, amount: AMOUNT, memo: { text: writeMemo(ends, run) } })) as any,
       });
-      const { transactions } = await payment.wait({ timeoutMs: 5 * MINUTE });
-      return String(transactions.at(-1)!.txid);
+      const txid = (await payment.snapshot()).steps.at(-1)?.txid;
+      if (!txid) throw new Error('The payment was not made');
+      // payment.wait() of zcash.js 2.0.1 does not notice the block, so the network is asked directly.
+      for (const start = Date.now(); Date.now() - start < 15 * MINUTE; await sleep(5000)) {
+        if ((await light.getTransaction({ txid }))?.observation.state === 'mined') return String(txid);
+      }
+      throw new Error(`Transaction ${txid} did not get into a block`);
     },
   };
 }
@@ -84,7 +94,7 @@ export async function readFeed(key: string, height: number) {
   const light = await openLight(), wallet = await openWallet();
   try {
     const { id } = await wallet.accounts.import({ viewingKey: key, viewOnly: true, birthday: await resolveBirthday({ light, firstScanHeight: height }) });
-    await wallet.sync();
+    await syncFully(wallet);
     const found = new Map<string, Sealed & { feed: number; txid: string; height: number | null; time: number | null }>();
     for (let cursor: string | undefined; ;) {
       const page: any = await wallet.getHistory({ accountId: id, ...(cursor ? { cursor } : {}) });
