@@ -17,9 +17,11 @@ export async function sealBatch(daily: Daily, bank: Bank) {
 }
 
 /** Keeps sending until the program ends. Nothing is lost on an error: the results wait in the database. */
-export async function keepSealing(daily: Daily, bank: Bank, pause = 15_000) {
+export async function keepSealing(daily: Daily, open: () => Promise<Bank>, pause = 15_000) {
+  let bank: Bank | undefined;
   for (let last = ''; ; await new Promise(next => setTimeout(next, pause).unref())) {
     try {
+      bank ??= await open(); // Zcash may be out of reach when the game starts
       const count = await sealBatch(daily, bank);
       if (count) console.log(`Zcash: ${count} sealed results written`);
       last = '';

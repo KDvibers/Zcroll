@@ -69,15 +69,16 @@ export function createApp(daily = new Daily()) {
 }
 
 if (import.meta.main) {
-  const port = Number(process.env.PORT ?? 3000), folder = fileURLToPath(new URL('../data', import.meta.url));
+  const port = Number(process.env.PORT ?? 3000), folder = process.env.DATA_DIR ?? fileURLToPath(new URL('../data', import.meta.url));
   mkdirSync(folder, { recursive: true });
   const daily = new Daily({ file: `${folder}/zcroll.db`, minutes: Number(process.env.FEED_MINUTES ?? 24 * 60) });
   createApp(daily).listen(port, () => console.log(`Zcroll: http://localhost:${port}`));
 
   // Without a wallet the game works too, its results just stay on this server.
-  const wallet = new URL('../.secrets/bank.json', import.meta.url);
-  if (existsSync(wallet)) {
+  const file = new URL('../.secrets/bank.json', import.meta.url);
+  const wallet = process.env.ZCASH_BANK ?? (existsSync(file) ? readFileSync(file, 'utf8') : '');
+  if (wallet) {
     const [{ openBank }, { keepSealing }] = await Promise.all([import('./zcash.ts'), import('./sealer.ts')]);
-    await keepSealing(daily, await openBank(JSON.parse(readFileSync(wallet, 'utf8'))));
+    await keepSealing(daily, () => openBank(JSON.parse(wallet)));
   }
 }
