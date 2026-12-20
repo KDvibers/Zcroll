@@ -148,6 +148,18 @@ Expected result: all 109 tests pass. They check that:
 
 To try a single game, open for example http://localhost:3000/#card=chase.
 
+## 7. Project limitations
+
+**Incomplete features**
+
+- The game runs on Zcash testnet only, and the wallet that writes the scores belongs to our server.
+
+**Known issues**
+
+- Our server sees scores before the feed ends, because it checks every run. Other players do not.
+- The server could leave a score out or write it late. A late one is visible by its block time.
+- One attempt is tied to a browser, so a person can play again from another one. The server cannot tell a person from a bot.
+
 ## How it is built
 
 - **Browser:** plain JavaScript and three.js, no build step. Games are drawn in code.
