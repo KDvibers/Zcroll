@@ -35,7 +35,7 @@ What becomes possible because the payments are private: a public record that is 
 
 ## 4. Installation
 
-Install [Node.js](https://nodejs.org) 24 or newer.
+Install [Node.js](https://nodejs.org) 24.
 
 ```sh
 git clone https://github.com/KDvibers/Zcroll.git
@@ -53,7 +53,9 @@ The game runs without a wallet, then results stay only on the server. To write t
 npm start
 ```
 
-Open http://localhost:3000. Set `PORT` to use another port, and `FEED_MINUTES=5` to make the feed of the day last five minutes instead of a day. Runs are kept in `data/zcroll.db`. [docs/CARDS.md](docs/CARDS.md) explains how to add a card.
+Open http://localhost:3000. Set `PORT` to use another port, and `FEED_MINUTES=5` to make the feed of the day last five minutes instead of a day. Runs are kept in `data/zcroll.db`.
+
+On a hosting service set `DATA_DIR` to a folder that survives restarts, and `ZCASH_BANK` to the contents of `.secrets/bank.json` (as a secret). Only one running server should use a wallet. [docs/CARDS.md](docs/CARDS.md) explains how to add a card.
 
 ## 6. Testing
 
