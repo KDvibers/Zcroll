@@ -18,6 +18,7 @@
 
   // A tap outside the field, a button and Enter close the keyboard. A button waits for its click, or it would move away.
   addEventListener('pointerdown', e => { if (!e.target.closest?.('button, input')) field()?.blur(); }, true);
+  addEventListener('mousedown', e => { if (field() && e.target.closest?.('button')) e.preventDefault(); });
   addEventListener('click', e => { if (e.target.closest?.('button')) field()?.blur(); }, true);
   addEventListener('keydown', e => { if (e.key === 'Enter') field()?.blur(); });
 
