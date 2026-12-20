@@ -25,6 +25,7 @@ async function ask(path, data) {
 export const look = () => ask('/api/look');
 export const startRun = name => ask('/api/start', { name });
 export const sealRun = logs => ask('/api/seal', { logs });
+export const claimPrize = address => ask('/api/claim', { address });
 
 export function untilEnd(left) {
   const minutes = Math.max(1, Math.ceil(left / 60_000)), hours = Math.floor(minutes / 60);

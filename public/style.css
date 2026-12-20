@@ -40,8 +40,8 @@ h2{font-size:10.5cqw}
 :focus-visible{outline:3px solid var(--coral);outline-offset:4px}
 .plain{min-height:44px;padding:6px 4px;font-weight:600;background:none;border:0;border-bottom:2px solid var(--ink);border-radius:0}
 .row{display:flex;gap:26px;flex-wrap:wrap;justify-content:center}
-#name{width:230px;height:50px;font:inherit;font-size:19px;text-align:center;color:var(--ink);background:var(--stone);border:0;border-bottom:3px solid var(--ink);border-radius:0;pointer-events:auto;user-select:text;-webkit-user-select:text}
-#name::placeholder{color:#2f4f5a80}
+#name,#address{width:230px;height:50px;font:inherit;font-size:19px;text-align:center;color:var(--ink);background:var(--stone);border:0;border-bottom:3px solid var(--ink);border-radius:0;pointer-events:auto;user-select:text;-webkit-user-select:text}
+#name::placeholder,#address::placeholder{color:#2f4f5a80}
 /* The feed of the day as a ticket: when it closes, who plays, the name and the start, in one stone card. */
 .ticket{display:grid;gap:9px;width:100%;padding:11px 14px 15px;background:var(--stone);border-radius:2px;box-shadow:0 5px 0 var(--clay)}
 .ticketHead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:15px}
@@ -99,6 +99,12 @@ h2{font-size:10.5cqw}
 #list li{display:grid;grid-template-columns:2em 1fr auto;gap:10px;margin-bottom:10px;padding:13px 14px;text-align:left;background:var(--stone);box-shadow:0 4px 0 var(--clay)}
 #list span:first-child{color:#2f4f5a99;font-variant-numeric:tabular-nums}
 #list span:last-child{font-weight:700;font-variant-numeric:tabular-nums}
+.tabs{display:flex;gap:22px}
+.tabs [aria-pressed=false]{opacity:.55;border-color:transparent}
+#prize{display:grid;justify-items:center;gap:8px;width:100%;max-width:420px;padding:12px 14px 15px;background:var(--stone);box-shadow:0 5px 0 var(--clay)}
+#prize #address{width:100%;height:44px;font-size:16px;background:var(--sky)}
+#prize .big{width:100%}
+#list .first span:nth-child(2)::before{content:"♛ ";color:var(--coral)}
 #list .me{background:var(--mustard);box-shadow:0 4px 0 #c9a25e}
 #list .me span:first-child{color:inherit}
 @keyframes rise{0%{transform:translateY(14px);opacity:0}100%{transform:none;opacity:1}}

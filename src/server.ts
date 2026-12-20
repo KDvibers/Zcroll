@@ -41,6 +41,7 @@ export function createApp(daily = new Daily()) {
     '/api/look': body => daily.look(body.player),
     '/api/start': body => daily.start(body.player, body.name),
     '/api/seal': body => daily.seal(body.player, body.logs),
+    '/api/claim': body => daily.claim(body.player, body.address),
   };
   return createServer(async (req, res) => {
     const { pathname } = new URL(req.url ?? '/', 'http://localhost');

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Daily } from '../src/daily.ts';
-import { sealBatch } from '../src/sealer.ts';
+import { Daily, Refusal } from '../src/daily.ts';
+import { payPrizes, sealBatch } from '../src/sealer.ts';
 import { readMemo, writeMemo } from '../src/zcash.ts';
 import { Feed } from '../public/feed.js';
 
@@ -18,7 +18,8 @@ function setup(...names: string[]) {
   }
   return { clock, daily };
 }
-const bank = (send: (...args: any[]) => Promise<string>, coins = 10n ** 8n) => ({ balance: async () => coins, feed: async () => FEED, send });
+const bank = (send: (...args: any[]) => Promise<string>, coins = 10n ** 8n, prize: (...args: any[]) => Promise<string> = async () => 'prize') =>
+  ({ balance: async () => coins, feed: async () => FEED, send, prize });
 
 test('sealed results are written once, and the key appears only after the feed', async () => {
   const { clock, daily } = setup('a', 'b');
@@ -40,6 +41,26 @@ test('a failed payment is tried again', async () => {
   await assert.rejects(sealBatch(daily, bank(async () => { throw new Error('offline'); })));
   await assert.rejects(sealBatch(daily, bank(async () => 'tx', 0n)), /no testnet coins/);
   assert.equal(await sealBatch(daily, bank(async () => 'tx2')), 1);
+});
+
+test('only the winner gets a prize, once and after the feed', async () => {
+  const { clock, daily } = setup('a', 'b'), home = 'utest1' + 'q'.repeat(100), other = 'utest1' + 'p'.repeat(100);
+  const sent: any[] = [], good = bank(async () => 'tx', undefined, async (...args) => { sent.push(args); return 'prize1'; });
+  await sealBatch(daily, good);
+  assert.throws(() => daily.claim('a', home), Refusal, 'the feed goes on');
+  clock.time += 24 * 60 * 60_000;
+  assert.deepEqual([daily.look('a').prize, daily.look('b').prize], ['free', null], 'of equal scores the earlier start wins');
+  assert.throws(() => daily.claim('b', home), Refusal);
+  for (const junk of [null, 5, '', 'u1' + 'q'.repeat(100), home + '!']) assert.throws(() => daily.claim('a', junk), Refusal);
+  daily.claim('a', other);
+  await assert.rejects(payPrizes(daily, bank(async () => 'tx', undefined, async () => { throw new Error('bad address'); })));
+  daily.claim('a', home); // corrected
+  assert.equal(daily.look('a').prize, 'waiting');
+  assert.equal(await payPrizes(daily, good), 1);
+  daily.claim('a', other);
+  assert.equal(await payPrizes(daily, good), 0);
+  assert.deepEqual(sent.map(([address, amount]) => [address, amount]), [[home, 1_000_000n]]);
+  assert.equal(daily.look('a').prize, 'sent');
 });
 
 test('memos', () => {

@@ -51,6 +51,18 @@ export async function openBank(bank: Bank) {
   });
   await wallet.accounts.attachSigner({ accountId: account.id, signer });
 
+  /** Makes one transaction. Returns its id when it is in a block. */
+  async function pay(payments: { to: string; amount: bigint; memo: { text: string } }[]) {
+    const payment = await wallet.send({ accountId: account.id, idempotencyKey: crypto.randomUUID(), payments: payments as any });
+    const txid = (await payment.snapshot()).steps.at(-1)?.txid;
+    if (!txid) throw new Error('The payment was not made');
+    // payment.wait() of zcash.js 2.0.1 does not notice the block, so the network is asked directly.
+    for (const start = Date.now(); Date.now() - start < 15 * MINUTE; await sleep(5000)) {
+      if ((await light.getTransaction({ txid }))?.observation.state === 'mined') return String(txid);
+    }
+    throw new Error(`Transaction ${txid} did not get into a block`);
+  }
+
   return {
     async address() {
       return (await wallet.addresses.next({ accountId: account.id, request: SHIELDED })).address;
@@ -72,20 +84,9 @@ export async function openBank(bank: Bank) {
         await own.close();
       }
     },
-    /** One transaction with a memo for every result. Returns its id when it is in a block. */
-    async send(ends: number, address: string, runs: Sealed[]) {
-      const payment = await wallet.send({
-        accountId: account.id, idempotencyKey: crypto.randomUUID(),
-        payments: runs.map(run => ({ to: address, amount: AMOUNT, memo: { text: writeMemo(ends, run) } })) as any,
-      });
-      const txid = (await payment.snapshot()).steps.at(-1)?.txid;
-      if (!txid) throw new Error('The payment was not made');
-      // payment.wait() of zcash.js 2.0.1 does not notice the block, so the network is asked directly.
-      for (const start = Date.now(); Date.now() - start < 15 * MINUTE; await sleep(5000)) {
-        if ((await light.getTransaction({ txid }))?.observation.state === 'mined') return String(txid);
-      }
-      throw new Error(`Transaction ${txid} did not get into a block`);
-    },
+    /** One transaction with a memo for every result. */
+    send: (ends: number, address: string, runs: Sealed[]) => pay(runs.map(run => ({ to: address, amount: AMOUNT, memo: { text: writeMemo(ends, run) } }))),
+    prize: (to: string, amount: bigint, text: string) => pay([{ to, amount, memo: { text } }]),
   };
 }
 

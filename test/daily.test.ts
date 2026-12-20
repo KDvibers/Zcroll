@@ -34,6 +34,7 @@ test('scores stay hidden until the day ends, then open in order', () => {
 
   const seen = daily.look('c') as any;
   assert.deepEqual([seen.playing, seen.sealed, seen.state, seen.score, seen.opened], [3, 2, 'started', null, []]);
+  assert.deepEqual(seen.leaders, []);
 
   clock.time = NOON + 12 * 60 * 60_000 - 1;
   assert.deepEqual(daily.look('c').opened, []);
@@ -42,6 +43,7 @@ test('scores stay hidden until the day ends, then open in order', () => {
     { place: 1, name: 'Бек', score: b.score, me: false },
     { place: 2, name: 'Аня', score: a.score, me: true },
   ]);
+  assert.deepEqual(daily.look('a').leaders, daily.look('a').opened, 'one feed so far');
   assert.equal(daily.look('a').state, 'new');
   assert.notEqual(daily.start('a', 'Аня').seed, seed, 'the next day has other cards');
 });

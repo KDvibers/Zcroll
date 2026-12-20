@@ -2,7 +2,7 @@ import { Feed, LIVES, TICKS } from './feed.js';
 import { CARDS } from './cards/index.js';
 import { createStage } from './stage.js';
 import { sound, toggle, unlock } from './sound.js';
-import { look, memory, sealRun, startRun, untilEnd } from './daily.js';
+import { look, memory, sealRun, claimPrize, startRun, untilEnd } from './daily.js';
 
 const $ = id => document.getElementById(id);
 const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
@@ -170,17 +170,16 @@ async function home() {
     $('note').textContent = error.message;
     return;
   }
-  const { state, score, playing, sealed, left, opened, txid } = today;
+  const { state, score, playing, sealed, left, prize, txid } = today;
   $('daily').disabled = state !== 'new';
   $('name').hidden = state !== 'new';
   $('daily').textContent = { new: 'Играть', started: 'Попытка сгорела', sealed: `Запечатано: ${score}` }[state];
   $('counts').hidden = false;
   $('playing').textContent = `Играют: ${playing}`;
   $('sealedCount').textContent = `Запечатали: ${sealed}`;
-  $('note').textContent = txid ? 'Твой счёт уже в Zcash' : '';
+  $('note').textContent = prize === 'free' ? 'Ты первый! Приз в «Лидерах»' : txid ? 'Твой счёт уже в Zcash' : '';
   ends = Date.now() + left;
   showEnds();
-  $('showOpened').hidden = !opened.length;
 }
 /** The ticket on the main screen counts down to the end of the feed, every second. */
 let ends = 0, refreshed = 0;
@@ -192,15 +191,42 @@ function showEnds() {
   if (!left && refreshed !== ends) { refreshed = ends; home(); } // the feed has closed: ask for the next one
 }
 setInterval(() => { if (phase === 'title') showEnds(); }, 1000);
-function showOpened() {
-  $('list').replaceChildren(...today.opened.map(run => {
+/** The table of the last feed, or the best scores of all feeds. The winner of the last one can ask for the prize. */
+function showOpened(all = false) {
+  const runs = (all ? today?.leaders : today?.opened) ?? [];
+  $('tabLast').setAttribute('aria-pressed', !all);
+  $('tabAll').setAttribute('aria-pressed', all);
+  $('list').replaceChildren(...runs.map(run => {
     const row = document.createElement('li');
-    if (run.me) row.className = 'me';
+    row.classList.toggle('me', run.me);
+    row.classList.toggle('first', run.place === 1);
     for (const text of [run.place, run.name, run.score]) row.append(Object.assign(document.createElement('span'), { textContent: text }));
     return row;
   }));
-  $('proof').hidden = !today.proof;
+  $('empty').hidden = runs.length > 0;
+  $('proof').hidden = all || !today?.proof;
+  $('prize').hidden = all || !today?.prize;
+  showPrize();
   show('opened');
+}
+function showPrize() {
+  $('address').hidden = $('claim').hidden = today?.prize !== 'free';
+  $('prizeNote').textContent = {
+    free: 'Приз: 0,01 тестового ZEC скрытым переводом. Денег он не стоит.',
+    waiting: 'Приз отправляется. Обычно это занимает пару минут.',
+    sent: 'Приз отправлен. В записке к переводу твой счёт.',
+  }[today?.prize] ?? '';
+}
+async function claim() {
+  $('claim').disabled = true;
+  try {
+    await claimPrize($('address').value);
+    today.prize = 'waiting';
+    showPrize();
+  } catch (error) {
+    $('prizeNote').textContent = error.message;
+  }
+  $('claim').disabled = false;
 }
 
 function tick(now) {
@@ -281,7 +307,9 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { if (e.code === 'Space' || KEYS[e.code]) hold(false); });
 $('train').onclick = train;
 $('daily').onclick = playDaily;
-$('showOpened').onclick = showOpened;
+$('showOpened').onclick = $('tabLast').onclick = () => showOpened();
+$('tabAll').onclick = () => showOpened(true);
+$('claim').onclick = claim;
 $('copyKey').onclick = async () => {
   await navigator.clipboard.writeText(`${today.proof.key} ${today.proof.height}`);
   $('copyKey').textContent = 'Скопировано';
