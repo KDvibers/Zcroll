@@ -4,6 +4,10 @@
 
 Built for [Zcash Build Weekend](https://buildz.cash), category **Games & Entertainment**.
 
+### ▶ Play now: [Telegram @ZcrollGameBot](https://t.me/ZcrollGameBot) · [zcroll.onrender.com](https://zcroll.onrender.com)
+
+The first start can take about a minute if the free server is asleep.
+
 <p align="center">
   <img src="docs/images/home.jpg" width="24%" alt="Main screen: the feed of the day with a Play button">
   <img src="docs/images/chase.jpg" width="24%" alt="Run away! Collect coins while guards follow your tracks">
@@ -17,6 +21,7 @@ Built for [Zcash Build Weekend](https://buildz.cash), category **Games & Enterta
 - 🎮 **33 mini-games, a few seconds each.** Win one and the next scrolls in, faster and with new rules.
 - 🔒 **A score that is public and secret at once.** It is written to Zcash *before* the feed ends, and nobody can read it *until* the feed ends.
 - 🎲 **Privacy is the game itself.** You must decide when to stop without knowing which score to beat. On a transparent blockchain this game would not work: the last player would look up the leader and stop one point higher.
+- 📱 **It lives in Telegram.** The game opens as a full-screen Mini App: nothing to install, no wallet.
 - 🔍 **You do not have to trust us.** After the feed ends, anyone can read every sealed score from the blockchain with one command.
 
 ## 1. Team
@@ -163,6 +168,7 @@ To try a single game, open for example http://localhost:3000/#card=chase.
 ## How it is built
 
 - **Browser:** plain JavaScript and three.js, no build step. Games are drawn in code.
+- **Telegram:** a Mini App without an SDK. The game does not read your Telegram profile. See [telegram.js](public/telegram.js).
 - **Server:** Node.js with its built-in SQLite, no web framework.
 - **Fair play:** the rules of every game are deterministic, so the server replays your exact moves instead of trusting the score from your browser.
 - **Add your own game:** one file, checked by the tests automatically. See [docs/CARDS.md](docs/CARDS.md).
