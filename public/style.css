@@ -4,10 +4,10 @@
 :root{--sky:#f4d8c6;--stone:#fbf3ea;--sand:#efd9c3;--clay:#d9a58f;--ink:#2f4f5a;--deep:#1d343c;--mustard:#f2cc8f;--coral:#e07a5f;--sage:#81b29a}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:#ecc9b5}
+html,body{height:var(--full,100%);margin:0;-webkit-touch-callout:none;overflow:hidden;overscroll-behavior:none;background:#ecc9b5}
 body{display:grid;place-items:center;color:var(--ink);font:500 17px/1.4 Golos,system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 /* The game is always a tall frame: the whole phone, or a 9:16 column on a wide screen. */
-#frame{position:relative;width:min(100vw,56.25dvh);height:100dvh;overflow:hidden;background:var(--sky);container-type:inline-size}
+#frame{position:relative;width:min(100vw,calc(var(--full,100dvh)*.5625));height:var(--full,100dvh);transform:translateY(calc(var(--lift,0px)*-1));transition:transform .2s;overflow:hidden;background:var(--sky);container-type:inline-size}
 #game,#ghost,#dark,#touch{position:absolute;inset:0;width:100%;height:100%}
 #touch{touch-action:none}
 #frame[data-twist=flip] #game,#ghost[data-twist=flip]{transform:rotate(180deg)}

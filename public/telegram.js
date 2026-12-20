@@ -1,3 +1,24 @@
+// Phones: the screen keeps its full height when the keyboard opens (the game used to shrink to a sliver),
+// and the field you type in is lifted above the keyboard. Long press shows no magnifier or menu.
+(() => {
+  const root = document.documentElement, field = () => (/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName) ? document.activeElement : null);
+  let full = 0, lift = 0;
+  function fit() {
+    const h = window.innerHeight, input = field();
+    if (!input && h > 0) { full = h; lift = 0; root.style.setProperty('--full', `${h}px`); }
+    else if (input && full) lift = Math.max(0, input.getBoundingClientRect().bottom + lift + 16 - h);
+    root.style.setProperty('--lift', `${lift}px`);
+  }
+  addEventListener('resize', fit);
+  addEventListener('focusin', () => setTimeout(fit, 350)); // the keyboard takes a moment to slide up
+  addEventListener('focusout', () => setTimeout(fit, 350));
+  addEventListener('keydown', e => { if (e.key === 'Enter' && field()) field().blur(); }); // Enter closes the keyboard
+  addEventListener('scroll', () => scrollTo(0, 0)); // a focused field must not scroll the page away
+  addEventListener('contextmenu', e => { if (!field()) e.preventDefault(); });
+  addEventListener('selectstart', e => { if (!field()) e.preventDefault(); });
+  fit();
+})();
+
 // Inside Telegram the game opens as a Mini App. No SDK: the page talks to Telegram with its plain events.
 // Outside Telegram nothing happens.
 (() => {
