@@ -58,7 +58,7 @@ export async function createStage(canvas) {
     /** Any geometry in a colour, with flat faces. options: { glow (no shading), opacity, map }. */
     mesh(geometry, color, { glow = false, opacity = 1, map = null } = {}) {
       const Material = glow ? THREE.MeshBasicMaterial : THREE.MeshLambertMaterial;
-      const material = keep(new Material({ color, map, opacity, transparent: opacity < 1, ...(glow ? {} : { flatShading: true }) }));
+      const material = keep(new Material({ color, map, opacity, transparent: opacity < 1 || !!map, ...(glow ? {} : { flatShading: true }) }));
       const mesh = new THREE.Mesh(keep(geometry), material);
       mesh.castShadow = mesh.receiveShadow = !glow && opacity === 1;
       root.add(mesh);
