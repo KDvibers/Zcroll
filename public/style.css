@@ -2,7 +2,8 @@
 @font-face{font-family:Golos;src:url(/fonts/golos-text-latin.woff2) format("woff2");font-weight:400 800;unicode-range:U+0000-00FF,U+2000-206F,U+2212;font-display:swap}
 /* One palette for the page and the 3D stage (see COLORS in stage.js). */
 :root{--sky:#f4d8c6;--stone:#fbf3ea;--sand:#efd9c3;--clay:#d9a58f;--ink:#2f4f5a;--deep:#1d343c;--mustard:#f2cc8f;--coral:#e07a5f;--sage:#81b29a}
-*{box-sizing:border-box}
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input{-webkit-user-select:text;user-select:text}
 [hidden]{display:none!important}
 html,body{height:var(--full,100%);margin:0;-webkit-touch-callout:none;overflow:hidden;overscroll-behavior:none;background:#ecc9b5}
 body{display:grid;place-items:center;color:var(--ink);font:500 17px/1.4 Golos,system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
