@@ -23,7 +23,7 @@ export async function payPrizes(daily: Daily, bank: Bank) {
   for (const { ends, address, score } of daily.unpaid()) {
     try {
       if (await bank.balance() < PRIZE + COST) throw new Error('The game wallet has no testnet coins for a prize');
-      daily.paid(ends, await bank.prize(address, PRIZE, `Zcroll: 1 место, счёт ${score}. Поздравляем!`));
+      daily.paid(ends, await bank.prize(address, PRIZE, `Zcroll: 1st place, score ${score}. Congratulations!`));
       count++;
     } catch (error) { trouble = error; }
   }

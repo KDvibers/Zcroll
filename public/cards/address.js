@@ -10,9 +10,9 @@ const PREFIX = { t: 't1', s: 'zs1', u: 'u1' }, CHARS = 'KxQ7mP2aRz9WbN';
 
 export default {
   id: 'address',
-  command: 'Разложи адреса!',
-  hint: 'Свайп: t1 влево, zs1 вправо',
-  zcash: 'Адрес t1 прозрачный: его переводы видны всем. zs1 и u1 — скрытые адреса Zcash.',
+  command: 'Sort addresses!',
+  hint: 'Swipe: t1 left, zs1 right',
+  zcash: 'A t1 address is transparent: anyone sees its payments. A zs1 address is shielded.',
   controls: 'swipe',
   seconds: 8,
   twists: ['fast'],

@@ -8,9 +8,9 @@ const TURN = { right: 0, up: Math.PI / 2, left: Math.PI, down: -Math.PI / 2 }, M
 
 export default {
   id: 'arrows',
-  command: 'По стрелке!',
-  hint: ['Свайп туда, куда стрелка', 'Красная стрелка: наоборот', 'Теперь все наоборот'],
-  zcash: 'Адрес Zcash копируй целиком: с ошибкой в букве кошелёк его не примет.',
+  command: 'Follow the arrow!',
+  hint: ['Swipe where the arrow points', 'Red arrow: the opposite way', 'Now all are opposite'],
+  zcash: 'Copy a Zcash address in full: a wallet rejects it if one letter is wrong.',
   controls: 'swipe',
   seconds: 11,
   twists: ['fast'],

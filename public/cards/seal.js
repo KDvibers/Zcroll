@@ -2,13 +2,13 @@
 import { COLORS } from '../palette.js';
 
 const START = -7, GAP = 3.4, WINDOW = 0.7, END = 4.5, COOL = 12, BASE = 0.07; // the press stands at x = 0
-const NOTES = [['Перевод 5 ZEC', 'для Маши'], ['Аренда', '30 ZEC'], ['Долг Арману', '3 ZEC'], ['Подарок маме', '1 ZEC']];
+const NOTES = [['5 ZEC', 'for Masha'], ['Rent', '30 ZEC'], ['I owe Arman', '3 ZEC'], ['Gift for mum', '1 ZEC']];
 
 export default {
   id: 'seal',
-  command: 'Запечатай письма!',
-  hint: 'Тапни, когда письмо под прессом',
-  zcash: 'Записка в скрытом переводе Zcash зашифрована: посторонние её не прочитают.',
+  command: 'Seal the letters!',
+  hint: 'Tap when a letter is under the press',
+  zcash: 'The memo in a shielded Zcash payment is encrypted: outsiders cannot read it.',
   controls: 'tap',
   seconds: 8,
   twists: ['fast'],
@@ -152,7 +152,7 @@ export default {
             watcher.play('wave');
           } else {
             kit.burst(0, 0.6, 0, COLORS.mustard, 24);
-            bubble.material.map = words(['???', 'не прочитать']);
+            bubble.material.map = words(['???', 'unreadable']);
           }
           if (!game.slam) bubble.position.set(...kit.at(2.45, 3, 2.4));
         }

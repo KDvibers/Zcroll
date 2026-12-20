@@ -7,14 +7,14 @@ import { look, memory, sealRun, claimPrize, startRun, untilEnd } from './daily.j
 const $ = id => document.getElementById(id);
 const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 const INTRO = 0.75, RESULT = 1.15, SCROLL = 0.32; // seconds
-const TWIST_NAMES = { fast: 'Быстрее!', flip: 'Вверх ногами!', dark: 'Темно!' };
+const TWIST_NAMES = { fast: 'Faster!', flip: 'Upside down!', dark: 'Lights out!' };
 const canvas = $('game'), frame = $('frame'), ghost = $('ghost');
 
 // http://localhost:3000/#card=freeze plays only this card, for developers.
 const only = new URLSearchParams(location.hash.slice(1)).get('card'), cards = CARDS.filter(c => !only || c.id === only);
 // http://localhost:3000/#vault=sealed shows that end screen with a score of 7, for developers and for filming.
 const preview = new URLSearchParams(location.hash.slice(1)).get('vault');
-const VAULT_TITLES = { wait: 'Запечатываем…', sealed: 'Запечатано', failed: 'Не запечатано', burned: 'Сгорело', rest: 'Пройдено игр' };
+const VAULT_TITLES = { wait: 'Sealing…', sealed: 'Sealed', failed: 'Not sealed', burned: 'Burned', rest: 'Games won' };
 
 // phase: 'title' → 'intro' → 'play' → 'result' → (next card) … → 'end'
 // daily: the run counts for the feed of the day. sealing: stop and seal after this card.
@@ -66,7 +66,7 @@ function finishCard() {
   clock = 0;
   const won = round.result === 'win';
   frame.dataset.phase = round.result;
-  $('verdict').textContent = won ? 'Есть!' : 'Мимо';
+  $('verdict').textContent = won ? 'Yes!' : 'Missed';
   $('fact').textContent = round.card.zcash;
   sound(won ? 'win' : 'lose');
   renderScore();
@@ -74,10 +74,10 @@ function finishCard() {
 function renderScore() {
   $('score').textContent = feed.score;
   $('lives').textContent = '◆'.repeat(feed.lives) + '◇'.repeat(LIVES - feed.lives);
-  $('lives').setAttribute('aria-label', `Жизней: ${feed.lives}`);
+  $('lives').setAttribute('aria-label', `Lives: ${feed.lives}`);
   $('seal').hidden = !daily || !feed.score || feed.over;
   $('seal').setAttribute('aria-pressed', sealing);
-  $('seal').textContent = sealing ? (phase === 'result' ? 'Запечатываем' : 'Последняя игра') : `Запечатать ${feed.score}`;
+  $('seal').textContent = sealing ? (phase === 'result' ? 'Sealing' : 'Last game') : `Seal ${feed.score}`;
 }
 function show(id) {
   for (const screen of ['title', 'hud', 'end', 'opened']) $(screen).hidden = screen !== id;
@@ -97,7 +97,7 @@ function train() {
 async function playDaily() {
   unlock();
   const name = $('name').value.trim();
-  if (!name) { $('name').focus(); $('note').textContent = 'Сначала напиши имя'; return; }
+  if (!name) { $('name').focus(); $('note').textContent = 'Enter your name first'; return; }
   memory.set('name', name);
   $('daily').disabled = true;
   try {
@@ -120,16 +120,16 @@ async function seal() {
   phase = 'end';
   frame.dataset.phase = 'end';
   vault('wait', feed.score);
-  finish('Запечатываем…', feed.score, '', 'Подожди');
+  finish('Sealing…', feed.score, '', 'Wait');
   $('next').disabled = true;
   try {
     const { score } = await sealRun(logs);
     vault('sealed', score);
     sound('seal');
-    finish('Запечатано', score, 'Другие игроки увидят твой счёт, только когда лента закончится.', 'На главную', home);
+    finish('Sealed', score, 'Other players will see your score only when the feed ends.', 'Home', home);
   } catch (error) {
     vault('failed', feed.score);
-    finish('Не запечатано', feed.score, error.message, 'Ещё раз', seal);
+    finish('Not sealed', feed.score, error.message, 'Try again', seal);
   }
 }
 function finish(title, score, text, button, action) {
@@ -148,12 +148,12 @@ function end() {
   if (daily) {
     vault('burned', feed.score);
     sound('burn');
-    return finish('Сгорело', feed.score, 'Три ошибки, а счёт не запечатан. Новая попытка будет в следующей ленте.', 'На главную', home);
+    return finish('Burned', feed.score, 'Three mistakes and no seal. You can try again in the next feed.', 'Home', home);
   }
   vault('rest', feed.score);
   const best = Number(memory.get('best')) || 0, record = feed.score > best;
   if (record) memory.set('best', feed.score);
-  finish('Пройдено игр', feed.score, record ? 'Новый рекорд' : `Твой рекорд: ${best}`, 'Ещё раз', train);
+  finish('Games won', feed.score, record ? 'New record' : `Your record: ${best}`, 'Try again', train);
 }
 async function home() {
   stage.home();
@@ -173,11 +173,11 @@ async function home() {
   const { state, score, playing, sealed, left, prize, txid } = today;
   $('daily').disabled = state !== 'new';
   $('name').hidden = state !== 'new';
-  $('daily').textContent = { new: 'Играть', started: 'Попытка сгорела', sealed: `Запечатано: ${score}` }[state];
+  $('daily').textContent = { new: 'Play', started: 'Attempt used', sealed: `Sealed: ${score}` }[state];
   $('counts').hidden = false;
-  $('playing').textContent = `Играют: ${playing}`;
-  $('sealedCount').textContent = `Запечатали: ${sealed}`;
-  $('note').textContent = prize === 'free' ? 'Ты первый! Приз в «Лидерах»' : txid ? 'Твой счёт уже в Zcash' : '';
+  $('playing').textContent = `Playing: ${playing}`;
+  $('sealedCount').textContent = `Sealed: ${sealed}`;
+  $('note').textContent = prize === 'free' ? 'You won! Your prize is in Leaders' : txid ? 'Your score is on Zcash' : '';
   ends = Date.now() + left;
   showEnds();
 }
@@ -187,7 +187,7 @@ function showEnds() {
   if (!today?.state) return;
   const left = Math.max(0, ends - Date.now()), s = Math.ceil(left / 1000);
   const time = s >= 3600 ? untilEnd(left) : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-  $('ends').textContent = `${today.state === 'new' ? 'закроется' : 'итоги'} через ${time}`;
+  $('ends').textContent = `${today.state === 'new' ? 'closes' : 'results'} in ${time}`;
   if (!left && refreshed !== ends) { refreshed = ends; home(); } // the feed has closed: ask for the next one
 }
 setInterval(() => { if (phase === 'title') showEnds(); }, 1000);
@@ -212,9 +212,9 @@ function showOpened(all = false) {
 function showPrize() {
   $('address').hidden = $('claim').hidden = today?.prize !== 'free';
   $('prizeNote').textContent = {
-    free: 'Приз: 0,01 тестового ZEC скрытым переводом. Денег он не стоит.',
-    waiting: 'Приз отправляется. Обычно это занимает пару минут.',
-    sent: 'Приз отправлен. В записке к переводу твой счёт.',
+    free: 'Prize: 0.01 testnet ZEC in a shielded payment. It has no money value.',
+    waiting: 'Your prize is on its way. It usually takes a couple of minutes.',
+    sent: 'Prize sent. Your score is in the memo.',
   }[today?.prize] ?? '';
 }
 async function claim() {
@@ -312,7 +312,7 @@ $('tabAll').onclick = () => showOpened(true);
 $('claim').onclick = claim;
 $('copyKey').onclick = async () => {
   await navigator.clipboard.writeText(`${today.proof.key} ${today.proof.height}`);
-  $('copyKey').textContent = 'Скопировано';
+  $('copyKey').textContent = 'Copied';
 };
 $('closeOpened').onclick = $('leave').onclick = home;
 $('seal').onclick = () => { sealing = !sealing; renderScore(); $('seal').blur(); };
@@ -322,16 +322,16 @@ $('name').value = memory.get('name') ?? '';
 try {
   stage = await createStage(canvas);
   $('train').disabled = false;
-  $('train').textContent = 'Тренировка';
+  $('train').textContent = 'Practice';
   await home();
   if (VAULT_TITLES[preview]) {
     phase = frame.dataset.phase = 'end';
     vault(preview, 7);
-    finish(VAULT_TITLES[preview], 7, '', 'На главную', home);
+    finish(VAULT_TITLES[preview], 7, '', 'Home', home);
   }
   requestAnimationFrame(now => { last = now; tick(now); });
 } catch (error) {
   console.error(error);
-  $('train').textContent = 'Ошибка';
-  $('note').textContent = 'Не получилось загрузить 3D. Обнови страницу или открой её в другом браузере.';
+  $('train').textContent = 'Error';
+  $('note').textContent = 'Could not load 3D. Refresh the page or try another browser.';
 }

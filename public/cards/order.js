@@ -6,9 +6,9 @@ const PLACES = [1, 6].flatMap(near => [-3, 0, 3].map(across => [across, near - 3
 
 export default {
   id: 'order',
-  command: 'По порядку!',
-  hint: ['Тапай от низкой к высокой', 'Теперь от высокой к низкой', 'Запомни: башни спрячутся'],
-  zcash: 'Блоки идут строго по порядку, и каждый помнит, какой был перед ним.',
+  command: 'Get in order!',
+  hint: ['Tap from lowest to highest', 'Now from highest to lowest', 'Remember: the towers will hide'],
+  zcash: 'Blocks follow a strict order, and each one points to the one before it.',
   controls: 'pick',
   seconds: 10,
   twists: ['flip'],

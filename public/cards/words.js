@@ -6,9 +6,9 @@ const LENGTH = [3, 4, 3], LIT = 30, START = 14; // ticks a word is lit, ticks be
 
 export default {
   id: 'words',
-  command: 'Повтори слова!',
-  hint: ['Запомни порядок и повтори', 'Теперь четыре слова', 'Повтори с конца'],
-  zcash: 'Секретные слова вернут кошелёк на новом телефоне. Храни их и никому не говори.',
+  command: 'Repeat words!',
+  hint: ['Remember the order, then repeat', 'Four words now', 'Repeat them backwards'],
+  zcash: 'Secret words restore your wallet on a new phone. Never share them.',
   controls: 'pick',
   seconds: 9,
   twists: ['flip'],

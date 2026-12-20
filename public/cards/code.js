@@ -6,9 +6,9 @@ const START = 24, GAP = 14; // the show begins after START ticks; GAP ticks of r
 
 export default {
   id: 'code',
-  command: 'Повтори шифр!',
-  hint: 'Смотри стрелки, потом свайпай так же',
-  zcash: 'Скрытый перевод Zcash зашифрован: без ключа его не прочитать.',
+  command: 'Repeat the code!',
+  hint: 'Watch the arrows, then swipe the same',
+  zcash: 'A shielded Zcash payment is encrypted: nobody can read it without a key.',
   controls: 'swipe',
   seconds: 11,
   twists: ['fast'],

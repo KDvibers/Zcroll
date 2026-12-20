@@ -107,22 +107,22 @@ export class Daily {
   /** Uses up the only attempt of the day. The cards stay secret until this moment. */
   start(player: string, name: unknown) {
     const clean = typeof name === 'string' ? name.replace(/\p{C}/gu, '').trim().slice(0, 16) : '';
-    if (!clean) throw new Refusal('Напиши имя');
+    if (!clean) throw new Refusal('Enter your name');
     const ends = this.#ends;
     const { changes } = this.#db.prepare('INSERT OR IGNORE INTO runs (ends, player, name, started) VALUES (?, ?, ?, ?)').run(ends, player, clean, this.#now());
-    if (!changes) throw new Refusal('Сегодня ты уже играл');
+    if (!changes) throw new Refusal('You have already played this feed');
     return { seed: this.#seed(ends) };
   }
 
   /** Plays the inputs again and keeps the score they really give. */
   seal(player: string, logs: unknown) {
     const ends = this.#ends, run = this.#run(ends, player);
-    if (!run) throw new Refusal('Эта лента уже закончилась');
+    if (!run) throw new Refusal('This feed has already ended');
     if (run.score !== null) return { score: run.score }; // the first answer got lost on the way
-    if (!Array.isArray(logs) || logs.length > MAX_CARDS || !logs.every(isLog)) throw new Refusal('Забег не прошёл проверку');
+    if (!Array.isArray(logs) || logs.length > MAX_CARDS || !logs.every(isLog)) throw new Refusal('This run did not pass the check');
     const feed = replay(this.#seed(ends), logs);
     const tooFast = this.#now() - run.started < feed.seconds * 900; // 10% of slack
-    if (feed.over || !feed.score || tooFast) throw new Refusal('Забег не прошёл проверку');
+    if (feed.over || !feed.score || tooFast) throw new Refusal('This run did not pass the check');
     this.#db.prepare('UPDATE runs SET score = ? WHERE ends = ? AND player = ?').run(feed.score, ends, player);
     return { score: feed.score };
   }
@@ -130,9 +130,9 @@ export class Daily {
   /** The winner of the last feed says where to send the prize. Until it is sent, the address may be corrected. */
   claim(player: string, address: unknown) {
     const winner = this.#winner();
-    if (winner?.player !== player) throw new Refusal('Приз получает первое место последней ленты');
+    if (winner?.player !== player) throw new Refusal('The prize is for the winner of the last feed');
     const clean = typeof address === 'string' ? address.trim() : '';
-    if (!ADDRESS.test(clean)) throw new Refusal('Нужен тестовый адрес Zcash, он начинается с utest1');
+    if (!ADDRESS.test(clean)) throw new Refusal('Enter a Zcash testnet address, it starts with utest1');
     this.#db.prepare(`
       INSERT INTO prizes (ends, address, score) VALUES (?, ?, ?)
       ON CONFLICT (ends) DO UPDATE SET address = excluded.address WHERE txid IS NULL`).run(winner.ends, clean, winner.score);

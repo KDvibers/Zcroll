@@ -5,9 +5,9 @@ const COUNT = [7, 8, 9], LIMIT = [80, 80, 66], GAP = 8; // letters, ticks for ea
 
 export default {
   id: 'sort',
-  command: 'Разложи почту!',
-  hint: ['Открытые влево, с печатью вправо', 'Красные смахивай вниз', 'Ящики поменялись местами'],
-  zcash: 'В Zcash ты сам решаешь: перевести деньги открыто или скрыто.',
+  command: 'Sort the mail!',
+  hint: ['Open ones left, sealed ones right', 'Swipe the red ones down', 'The boxes swapped places'],
+  zcash: 'With Zcash you choose: send money in the open or shielded.',
   controls: 'swipe',
   seconds: 11,
   twists: ['fast'],

@@ -5,9 +5,9 @@ const MOVES = ['idle', 'wave', 'run', 'walk'], PEOPLE = ['hoodie', 'girl', 'tee'
 
 export default {
   id: 'crowd',
-  command: 'Найди лишнего!',
-  hint: 'Тапни того, кто не как все',
-  zcash: 'Чем больше скрытых переводов в сети, тем труднее выделить твой.',
+  command: 'Find the odd one!',
+  hint: 'Tap the one who is different',
+  zcash: 'The more shielded payments there are, the harder it is to single out yours.',
   controls: 'pick',
   seconds: 7,
   twists: ['fast', 'flip', 'dark'],

@@ -17,7 +17,7 @@ async function ask(path, data) {
     });
     body = await answer.json();
   } catch {
-    throw new Error('Нет связи с сервером');
+    throw new Error('Cannot reach the server');
   }
   if (!answer.ok) throw new Error(body.error);
   return body;
@@ -29,5 +29,5 @@ export const claimPrize = address => ask('/api/claim', { address });
 
 export function untilEnd(left) {
   const minutes = Math.max(1, Math.ceil(left / 60_000)), hours = Math.floor(minutes / 60);
-  return hours ? `${hours} ч ${minutes % 60} мин` : `${minutes} мин`;
+  return hours ? `${hours} h ${minutes % 60} min` : `${minutes} min`;
 }

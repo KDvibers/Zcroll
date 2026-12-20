@@ -6,9 +6,9 @@ const PAIRS = [3, 3, 4], SEEN = 120; // ticks before the boxes come down
 
 export default {
   id: 'pairs',
-  command: 'Найди пары!',
-  hint: ['Тапни две одинаковые вещи', 'Запомни: их закроют', 'Вещей стало больше'],
-  zcash: 'Скрытых адресов в кошельке может быть много. Посторонний не поймёт, что они твои.',
+  command: 'Find the pairs!',
+  hint: ['Tap two things that match', 'Remember: they will be covered', 'More things now'],
+  zcash: 'One wallet can have many shielded addresses. Outsiders cannot tell they are all yours.',
   controls: 'pick',
   seconds: 12,
   twists: ['flip'],

@@ -6,9 +6,9 @@ const ROWS = [3, 4, 4];
 
 export default {
   id: 'fake',
-  command: 'Где подделка?',
-  hint: ['Тапни монету, где Z перевёрнута', 'Монет стало больше', 'Подделок две'],
-  zcash: 'Сеть проверяет каждый скрытый перевод, хотя сумму в нём не видит.',
+  command: 'Spot the fake!',
+  hint: ['Tap the coin with a backwards Z', 'More coins now', 'Find two fakes'],
+  zcash: 'The network checks every shielded payment without seeing the amount.',
   controls: 'pick',
   seconds: 9,
   twists: ['fast', 'flip', 'dark'],

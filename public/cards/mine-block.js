@@ -6,9 +6,9 @@ const NEED = [16, 14, 18], RED = 46, GREEN = 85, GRACE = 14; // taps, ticks of t
 
 export default {
   id: 'mine-block',
-  command: 'Добудь блок!',
-  hint: ['Тапай быстро-быстро', 'На красный не тапай', 'Блок зарастает: не отдыхай'],
-  zcash: 'Новый блок в сети Zcash появляется примерно каждые 75 секунд.',
+  command: 'Mine the block!',
+  hint: ['Tap as fast as you can', 'Stop when it turns red', 'It grows back: keep going'],
+  zcash: 'A new Zcash block appears about every 75 seconds.',
   controls: 'tap',
   seconds: 8,
   twists: ['fast', 'flip'],

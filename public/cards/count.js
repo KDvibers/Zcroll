@@ -6,9 +6,9 @@ const BEAT = [24, 24, 28], START = 14, AWAY = 10; // ticks per coin, ticks befor
 
 export default {
   id: 'count',
-  command: 'Сколько монет?',
-  hint: ['Считай и тапни такую же стопку', 'Красные не считай', 'Монеты ещё и вылетают'],
-  zcash: 'Всего будет не больше 21 миллиона ZEC. Лишние монеты сеть не примет.',
+  command: 'How many coins?',
+  hint: ['Count, then tap the same pile', 'Do not count the red ones', 'Some coins fly out'],
+  zcash: 'There will never be more than 21 million ZEC. The network rejects any extra coins.',
   controls: 'pick',
   seconds: 11,
   twists: ['flip'],

@@ -6,9 +6,9 @@ const SHUT_HEIGHT = 2.2;
 
 export default {
   id: 'door',
-  command: 'Закрой дверь!',
-  hint: 'Тап, когда шпион у двери',
-  zcash: 'Ключ просмотра Zcash впускает только тех, кому ты его дал.',
+  command: 'Shut the door!',
+  hint: 'Tap when the spy is at the door',
+  zcash: 'A Zcash viewing key lets in only the people you gave it to.',
   controls: 'tap',
   seconds: 10,
   twists: ['fast'],

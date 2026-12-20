@@ -5,9 +5,9 @@ const GOAL = 17, SPEED = 5.2, TURN = 16, GRACE = 9;
 
 export default {
   id: 'freeze',
-  command: 'Замри!',
-  hint: 'Держи: бежать. Отпусти: стоять',
-  zcash: 'Открытый перевод видят все. Скрытый не видит никто посторонний.',
+  command: 'Freeze!',
+  hint: 'Hold to run, let go to stop',
+  zcash: 'Everyone can see a transparent payment. Outsiders cannot see inside a shielded one.',
   controls: 'hold',
   seconds: 11,
   twists: ['fast', 'flip'],

@@ -9,9 +9,9 @@ const apart = (a, b) => { const d = wrap(a - b); return Math.min(d, 1 - d); };
 
 export default {
   id: 'safe',
-  command: 'Открой сейф!',
-  hint: ['Тап, когда стрелка на зелёном', 'Стрелка меняет сторону', 'Зелёное тоже двигается'],
-  zcash: 'Ключ от кошелька есть только у тебя. Если потерять его, никто не вернёт.',
+  command: 'Crack the safe!',
+  hint: ['Tap when the hand is on green', 'The hand changes direction', 'The green part moves too'],
+  zcash: 'Only you hold the key to your wallet. If you lose it, nobody can restore it.',
   controls: 'tap',
   seconds: 11,
   twists: ['fast', 'flip'],
