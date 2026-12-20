@@ -9,7 +9,7 @@ const BATCH = 10, COST = 50_000n; // zatoshi a batch may need at most, with the 
 export async function sealBatch(daily: Daily, bank: Bank) {
   const { ends, runs } = daily.waiting(BATCH);
   if (!runs.length) return 0;
-  if (await bank.balance() < COST) throw new Error('The game wallet has no testnet coins');
+  if (await bank.balance() < COST) throw new Error('The game wallet has no testnet coins to spend right now');
   const feed = daily.feed(ends) ?? daily.saveFeed(ends, await bank.feed(ends));
   const txid = await bank.send(ends, feed.address, runs);
   daily.written(ends, runs, txid);

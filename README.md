@@ -2,7 +2,7 @@
 
 An endless feed of mini-games about privacy, for Zcash Build Weekend, category Games & Entertainment.
 
-**Status: work in progress.** The feed, the feed of the day and the cards work. Writing results to Zcash testnet is built, but has not been tried with real testnet coins yet.
+**Status: work in progress.** The feed, the feed of the day and the cards work. Sealed results are written to Zcash testnet: for example, transaction `16a1566c6458bd137956eb734b615042002e6aa188330a96ea58af7dac799ba9` holds two of them.
 
 ## 1. Team
 
