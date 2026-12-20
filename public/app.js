@@ -96,8 +96,7 @@ function train() {
 }
 async function playDaily() {
   unlock();
-  const name = $('name').value.trim();
-  if (!name) { $('name').focus(); $('note').textContent = 'Enter your name first'; return; }
+  const name = $('name').value.trim() || 'Guest';
   memory.set('name', name);
   $('daily').disabled = true;
   try {
