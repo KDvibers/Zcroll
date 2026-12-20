@@ -1,31 +1,29 @@
-// Phones: the screen keeps its full height when the keyboard opens (the game used to shrink to a sliver),
-// and the field you type in is lifted above the keyboard. Long press shows no magnifier or menu.
+// Phones: the keyboard covers the page, and Telegram on iPhone does not say how tall it is.
+// So the card of the field you type in goes to the top of the screen, where no keyboard reaches.
 (() => {
-  const root = document.documentElement, vv = window.visualViewport, seen = () => (vv ? vv.height : window.innerHeight);
-  const field = () => (/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName) ? document.activeElement : null);
-  let full = 0, lift = 0;
-  function fit() {
-    const h = seen(), input = field();
-    if (!input && h > 0) { full = Math.max(h, window.innerHeight); lift = 0; root.style.setProperty('--full', `${full}px`); }
-    else if (input && full) {
-      // Lift the whole card of the field (the field and the button under it) above the keyboard, but never past the top.
-      const box = (input.closest('.ticket') ?? input).getBoundingClientRect(), now = lift;
-      lift = Math.min(Math.max(0, box.bottom + now + 12 - h), Math.max(0, input.getBoundingClientRect().top + now - 70));
-    }
-    root.style.setProperty('--lift', `${lift}px`);
-  }
-  for (const target of [window, vv]) target?.addEventListener('resize', fit);
-  vv?.addEventListener('scroll', () => { fit(); scrollTo(0, 0); });
-  addEventListener('focusin', () => { for (const ms of [50, 350, 700]) setTimeout(fit, ms); }); // the keyboard takes a moment to slide up
-  addEventListener('focusout', () => { for (const ms of [50, 350, 700]) setTimeout(fit, ms); });
-  // A tap anywhere outside the field, and Enter, close the keyboard.
-  addEventListener('pointerdown', e => { if (field() && e.target !== field() && !e.target.closest?.('button')) field().blur(); }, true);
-  addEventListener('keydown', e => { if (e.key === 'Enter' && field()) field().blur(); });
-  addEventListener('scroll', () => scrollTo(0, 0));
-  // No magnifier, text selection or menu on long press (except in the field).
-  addEventListener('contextmenu', e => { if (!field()) e.preventDefault(); });
-  addEventListener('selectstart', e => { if (e.target.tagName !== 'INPUT') e.preventDefault(); });
-  addEventListener('touchstart', e => { if (e.target.id === 'touch' || e.target.id === 'game') e.preventDefault(); }, { passive: false });
+  const root = document.documentElement, touch = matchMedia('(pointer: coarse)').matches;
+  const field = () => (document.activeElement?.tagName === 'INPUT' ? document.activeElement : null);
+  const set = (name, px) => root.style.setProperty(name, `${px}px`);
+
+  // The screen keeps its full height while the keyboard is open.
+  function fit() { if (!field() && innerHeight > 0) set('--full', innerHeight); }
+  addEventListener('resize', fit);
+  addEventListener('focusin', () => {
+    if (!touch || !field()) return;
+    set('--lift', 0);
+    set('--lift', Math.max(0, field().closest('.ticket, #prize').getBoundingClientRect().top - 24));
+  });
+  addEventListener('focusout', () => { set('--lift', 0); setTimeout(fit, 400); }); // the keyboard takes a moment to slide down
+  addEventListener('scroll', () => scrollTo(0, 0)); // a focused field must not scroll the page away
+
+  // A tap outside the field, a button and Enter close the keyboard. A button waits for its click, or it would move away.
+  addEventListener('pointerdown', e => { if (!e.target.closest?.('button, input')) field()?.blur(); }, true);
+  addEventListener('click', e => { if (e.target.closest?.('button')) field()?.blur(); }, true);
+  addEventListener('keydown', e => { if (e.key === 'Enter') field()?.blur(); });
+
+  // No magnifier, text selection or menu on a long press, except in a field.
+  for (const type of ['contextmenu', 'selectstart']) addEventListener(type, e => { if (e.target.tagName !== 'INPUT') e.preventDefault(); });
+  addEventListener('touchstart', e => { if (!e.target.closest?.('button, input, #list')) e.preventDefault(); }, { passive: false });
   fit();
 })();
 
