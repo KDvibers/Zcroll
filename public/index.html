@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f4d8c6">
 <title>Zcroll</title>
-<meta name="description" content="Бесконечная лента мини-игр. Каждая длится несколько секунд.">
+<meta name="description" content="An endless feed of mini-games. Each one lasts a few seconds.">
 <link rel="icon" href="/icon.svg">
 <link rel="stylesheet" href="/style.css">
 <script type="module" src="/app.js"></script>
@@ -20,25 +20,25 @@
   <section id="title">
     <h1 aria-label="Zcroll"><span>Z</span>croll</h1>
     <div class="bottom">
-      <p>Лента, где каждая запись — игра.</p>
+      <p>A feed where every post is a game.</p>
       <div class="ticket">
-        <div class="ticketHead"><b>Лента дня</b><span id="ends"></span></div>
+        <div class="ticketHead"><b>Feed of the day</b><span id="ends"></span></div>
         <div class="chips" id="counts" hidden><span id="playing"></span><span class="gold" id="sealedCount"></span></div>
-        <input id="name" maxlength="16" placeholder="Имя в таблице" aria-label="Имя в таблице" autocomplete="nickname" hidden>
-        <button class="big" id="daily" disabled>Играть</button>
+        <input id="name" maxlength="16" placeholder="Your name" aria-label="Your name" autocomplete="nickname" hidden>
+        <button class="big" id="daily" disabled>Play</button>
         <p class="small" id="note"></p>
       </div>
-      <p class="small">Запечатай счёт до третьей ошибки, иначе он сгорит. Чужие счета скрыты до конца ленты.</p>
+      <p class="small">Seal your score before the third mistake, or it burns. Other scores stay hidden until the feed ends.</p>
       <div class="row">
-        <button class="plain" id="train" disabled>Загрузка…</button>
-        <button class="plain" id="showOpened" >Лидеры</button>
+        <button class="plain" id="train" disabled>Loading…</button>
+        <button class="plain" id="showOpened">Leaders</button>
       </div>
     </div>
   </section>
 
   <section id="hud" hidden>
-    <meter id="time" aria-label="Осталось времени" value="1"></meter>
-    <div class="top"><b id="score">0</b><span id="lives"></span><button id="sound" aria-pressed="true">Звук</button></div>
+    <meter id="time" aria-label="Time left" value="1"></meter>
+    <div class="top"><b id="score">0</b><span id="lives"></span><button id="sound" aria-pressed="true">Sound</button></div>
     <div id="task"><p id="twist"></p><h2 id="command"></h2><p id="hint"></p></div>
     <div id="result"><h2 id="verdict"></h2><p id="fact"></p></div>
     <button id="seal" aria-pressed="false" hidden></button>
@@ -52,29 +52,29 @@
     <div class="bottom">
       <p id="endText" aria-live="polite"></p>
       <button class="big" id="next"></button>
-      <button class="plain" id="leave">На главную</button>
+      <button class="plain" id="leave">Home</button>
     </div>
   </section>
 
   <section id="opened" hidden>
-    <h2>Лидеры</h2>
+    <h2>Leaders</h2>
     <div class="tabs">
-      <button class="plain" id="tabLast" aria-pressed="true">Прошлая лента</button>
-      <button class="plain" id="tabAll" aria-pressed="false">За всё время</button>
+      <button class="plain" id="tabLast" aria-pressed="true">Last feed</button>
+      <button class="plain" id="tabAll" aria-pressed="false">All time</button>
     </div>
     <ol id="list"></ol>
-    <p class="small" id="empty" hidden>Пока пусто. Счета откроются, когда закончится первая лента.</p>
+    <p class="small" id="empty" hidden>Nothing here yet. Scores open when the first feed ends.</p>
     <div id="prize" hidden>
-      <b>Ты на первом месте!</b>
+      <b>You are in first place!</b>
       <p class="small" id="prizeNote" aria-live="polite"></p>
-      <input id="address" maxlength="320" placeholder="Адрес utest1…" aria-label="Тестовый адрес Zcash" autocomplete="off" spellcheck="false">
-      <button class="big" id="claim">Забрать приз</button>
+      <input id="address" maxlength="320" placeholder="utest1… address" aria-label="Zcash testnet address" autocomplete="off" spellcheck="false">
+      <button class="big" id="claim">Claim the prize</button>
     </div>
     <div id="proof" hidden>
-      <p class="small">Счета записаны в Zcash. Ключ просмотра покажет их любому.</p>
-      <button class="plain" id="copyKey">Скопировать ключ</button>
+      <p class="small">The scores are on Zcash. Anyone can read them with the viewing key.</p>
+      <button class="plain" id="copyKey">Copy the key</button>
     </div>
-    <button class="big" id="closeOpened">Назад</button>
+    <button class="big" id="closeOpened">Back</button>
   </section>
 </main>
 </body>

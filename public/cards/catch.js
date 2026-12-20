@@ -7,9 +7,9 @@ const across = lane => (lane - 1) * 2.8;
 
 export default {
   id: 'catch',
-  command: 'Лови монеты!',
-  hint: ['Свайп влево и вправо', 'Красные камни не лови', 'Падают вместе с камнями'],
-  zcash: 'Майнеры добывают ZEC: за каждый новый блок сеть платит награду.',
+  command: 'Catch the coins!',
+  hint: ['Swipe left and right', 'Avoid the red stones', 'Coins and stones together'],
+  zcash: 'Miners create new ZEC: the network pays a reward for every new block.',
   controls: 'swipe',
   seconds: 10,
   twists: ['fast'],

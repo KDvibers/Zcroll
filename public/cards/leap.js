@@ -6,9 +6,9 @@ const triangle = p => Math.abs((p - Math.floor(p)) * 2 - 1) * 2 - 1; // a wave f
 
 export default {
   id: 'leap',
-  command: 'Прыгни на остров!',
-  hint: 'Держи — сила, отпусти — прыжок',
-  zcash: 'Скрытый перевод Zcash обходит чужие глаза: адреса и сумма зашифрованы.',
+  command: 'Leap across!',
+  hint: 'Hold for power, let go to jump',
+  zcash: 'A shielded Zcash payment slips past prying eyes: addresses and amount are encrypted.',
   controls: 'hold',
   seconds: 9,
   twists: ['fast'],

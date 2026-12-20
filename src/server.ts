@@ -21,19 +21,19 @@ const MAX_BODY = 512 * 1024;
 
 async function readBody(req: IncomingMessage) {
   // Other sites cannot send this type without permission, so they cannot play for a visitor.
-  if (req.headers['content-type'] !== 'application/json') throw new Refusal('Неверный запрос');
+  if (req.headers['content-type'] !== 'application/json') throw new Refusal('Bad request');
   const parts: Buffer[] = [];
   let size = 0;
   for await (const part of req) {
     size += part.length;
-    if (size > MAX_BODY) throw new Refusal('Слишком большой запрос');
+    if (size > MAX_BODY) throw new Refusal('Request is too large');
     parts.push(part);
   }
   try {
     const body = JSON.parse(Buffer.concat(parts).toString());
     if (PLAYER.test(body.player)) return body;
   } catch {}
-  throw new Refusal('Неверный запрос');
+  throw new Refusal('Bad request');
 }
 
 export function createApp(daily = new Daily()) {
@@ -53,7 +53,7 @@ export function createApp(daily = new Daily()) {
       } catch (error) {
         if (error instanceof Refusal) return reply(400, { error: error.message });
         console.error(error);
-        return reply(500, { error: 'Ошибка на сервере' });
+        return reply(500, { error: 'Server error' });
       }
     }
     const path = pathname === '/' ? '/index.html' : pathname, type = TYPES[SAFE_PATH.exec(path)?.[1] ?? ''];

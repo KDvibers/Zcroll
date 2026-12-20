@@ -6,9 +6,9 @@ const WIDE = 1.1, TALL = 0.4, OPENING = [4.6, 4.8, 4.8]; // WIDE: a column and t
 
 export default {
   id: 'fly',
-  command: 'Пролети!',
-  hint: ['Держи: вверх, отпусти: вниз', 'Проходы двигаются', 'Наоборот: держи, чтобы падать'],
-  zcash: 'Скрытый перевод идёт по открытой сети, но что внутри, посторонние не видят.',
+  command: 'Fly through!',
+  hint: ['Hold to rise, let go to sink', 'The gaps move', 'Reversed: hold to sink'],
+  zcash: 'A shielded payment travels over a public network, but outsiders cannot see inside.',
   controls: 'hold',
   seconds: 10,
   twists: ['fast'],

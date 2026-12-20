@@ -25,9 +25,9 @@ function distances(open, from) {
 
 export default {
   id: 'chase',
-  command: 'Погоня!',
-  hint: ['Свайп: собери 3 монеты', 'Зелёный щит прячет от погони', 'Теперь их двое'],
-  zcash: 'По открытым переводам можно проследить путь денег. По скрытым нельзя.',
+  command: 'Run away!',
+  hint: ['Swipe: collect 3 coins', 'The green shield hides you', 'Now there are two of them'],
+  zcash: 'Transparent payments leave a trail anyone can follow. Shielded ones do not.',
   controls: 'swipe',
   seconds: 12,
   twists: ['fast'],

@@ -6,9 +6,9 @@ const SLIDE_FROM = -12.5, SLIDE_TO = -7; // level 2: where on the road a roof mo
 
 export default {
   id: 'hide',
-  command: 'Спрячь машину!',
-  hint: ['Свайп: заезжай под крышу', 'Крыши двигаются', 'Стекло не прячет'],
-  zcash: 'У Zcash есть открытые и скрытые адреса. Прячут перевод только скрытые.',
+  command: 'Hide the car!',
+  hint: ['Swipe to get under a roof', 'The roofs move', 'Glass does not hide you'],
+  zcash: 'Zcash has transparent and shielded addresses. Only shielded ones hide a payment.',
   controls: 'swipe',
   seconds: 10,
   twists: ['fast', 'dark'],

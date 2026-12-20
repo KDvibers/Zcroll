@@ -6,9 +6,9 @@ const X = -2.2, LIFT = 8.5, PULL = 22, NEAR = 0.7, LOW = 0.7, SPEED = [5, 5.8, 5
 
 export default {
   id: 'jump',
-  command: 'Прыгай!',
-  hint: ['Тап: прыжок через блок', 'Теперь быстрее', 'Под красными не прыгай'],
-  zcash: 'За перевод в Zcash берут небольшую комиссию. Её получает майнер.',
+  command: 'Jump!',
+  hint: ['Tap to jump over a block', 'Faster now', 'Do not jump under red ones'],
+  zcash: 'A Zcash payment costs a small fee.',
   controls: 'tap',
   seconds: 10,
   twists: ['fast'],

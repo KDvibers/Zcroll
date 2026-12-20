@@ -6,9 +6,9 @@ const NEAR = 1.2, REVEAL = 4.2; // a light catches the coin NEAR metres around i
 
 export default {
   id: 'shadow',
-  command: 'Уйди в тень!',
-  hint: 'Свайпай мимо света',
-  zcash: 'Скрытый перевод Zcash идёт «в тени»: сумма и адреса не видны посторонним.',
+  command: 'Into the shadow!',
+  hint: 'Swipe away from the light',
+  zcash: 'A shielded Zcash payment stays in the shadow: its amount and addresses are hidden.',
   controls: 'swipe',
   seconds: 7,
   twists: ['fast', 'flip'],

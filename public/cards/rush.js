@@ -6,9 +6,9 @@ const PERIOD = 110, SHUT = 45; // a gate is closed for SHUT of every PERIOD tick
 
 export default {
   id: 'rush',
-  command: 'Беги к сейфу!',
-  hint: 'Тапай быстро — герой бежит',
-  zcash: 'С Zcash ты сам решаешь, кому показать свой перевод.',
+  command: 'Run to the vault!',
+  hint: 'Tap fast to run',
+  zcash: 'With Zcash, you decide who gets to see your payment.',
   controls: 'tap',
   seconds: 10,
   twists: ['fast'],

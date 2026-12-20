@@ -6,9 +6,9 @@ const COP = 0.9, RUSH = 1.15, CLOSE = 1.9, FLOOR = 1.3; // level 3: the cop spee
 
 export default {
   id: 'traces',
-  command: 'Сотри следы!',
-  hint: 'Тапай следы, пока шпион не дошёл',
-  zcash: 'В скрытом переводе Zcash не видно, кто, кому и сколько отправил.',
+  command: 'Erase the tracks!',
+  hint: 'Tap the tracks before the spy gets there',
+  zcash: 'A shielded Zcash payment does not show who paid whom, or how much.',
   controls: 'pick',
   seconds: 10,
   twists: ['fast'],

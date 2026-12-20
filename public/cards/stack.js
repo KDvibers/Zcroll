@@ -6,9 +6,9 @@ const PAINT = [COLORS.sage, COLORS.mustard, COLORS.blue, COLORS.stone];
 
 export default {
   id: 'stack',
-  command: 'Построй цепь!',
-  hint: ['Тап: ставь блок на блок', 'Блоки едут с двух сторон', 'Красный блок пропусти'],
-  zcash: 'Каждый блок Zcash опирается на прошлый. Поддельный сеть не примет.',
+  command: 'Build the chain!',
+  hint: ['Tap to drop a block on the stack', 'Blocks come from two sides', 'Let the red block pass'],
+  zcash: 'Every Zcash block rests on the one before it. The network rejects fakes.',
   controls: 'tap',
   seconds: 11,
   twists: ['fast', 'flip'],

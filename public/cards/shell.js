@@ -8,9 +8,9 @@ const slotX = (slot, n) => (slot - (n - 1) / 2) * spread(n);
 
 export default {
   id: 'shell',
-  command: 'Найди монету!',
-  hint: 'Следи за чашей с монетой',
-  zcash: 'Скрытые переводы Zcash выглядят одинаково: со стороны не понять, где чей.',
+  command: 'Follow the coin!',
+  hint: 'Watch the cup with the coin',
+  zcash: 'From the outside you cannot tell whose shielded Zcash payment is whose.',
   controls: 'pick',
   seconds: 9,
   twists: ['fast'],

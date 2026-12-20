@@ -7,9 +7,9 @@ const HEADS = 3, TEETH = 3; // head: 0 hexagon ring, 1 square ring, 2 diamond ri
 
 export default {
   id: 'key',
-  command: 'Поймай ключ!',
-  hint: 'Тапни такой же ключ',
-  zcash: 'Ключ просмотра показывает твои переводы, но потратить деньги с ним нельзя.',
+  command: 'Catch the key!',
+  hint: 'Tap the matching key',
+  zcash: 'A viewing key shows your payments, but it cannot spend your money.',
   controls: 'pick',
   seconds: 7,
 

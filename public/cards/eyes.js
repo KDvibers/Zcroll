@@ -6,9 +6,9 @@ const COUNT = [8, 10, 10], EVERY = [42, 60, 40], OPEN = [80, 88, 80], FRIEND = 6
 
 export default {
   id: 'eyes',
-  command: 'Закрой глаза!',
-  hint: ['Тапай по открытым глазам', 'Открываются по два', 'Зелёные глаза не трогай'],
-  zcash: 'Ключ просмотра даёшь ты сам. Кому дал, тот и видит твои переводы.',
+  command: 'Close the eyes!',
+  hint: ['Tap the open eyes', 'They open in pairs', 'Leave the green eyes open'],
+  zcash: 'A viewing key is yours to give. Only those who have it can see your payments.',
   controls: 'pick',
   seconds: 10,
   twists: ['fast', 'flip'],

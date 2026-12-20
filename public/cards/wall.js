@@ -6,9 +6,9 @@ const SPEED = [0.07, 0.08, 0.075];
 
 export default {
   id: 'wall',
-  command: 'Построй стену!',
-  hint: 'Тапай, когда блок над стеной',
-  zcash: 'Скрытый перевод Zcash закрыт от чужих глаз, как ты за этой стеной.',
+  command: 'Build a wall!',
+  hint: 'Tap when the block is above the wall',
+  zcash: 'A shielded Zcash payment is closed to outsiders, like you behind this wall.',
   controls: 'tap',
   seconds: 9,
   twists: ['fast'],

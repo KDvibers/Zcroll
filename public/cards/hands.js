@@ -6,9 +6,9 @@ const LOW = 0.7, TALL = 1.9, GROW = 4.4; // hand heights; on level 3 a low hand 
 
 export default {
   id: 'hands',
-  command: 'Перепрыгни руки!',
-  hint: 'Тап: прыжок. Ещё тап: выше',
-  zcash: 'Скрытый перевод Zcash не схватить чужими руками: сумму и адреса видят только участники.',
+  command: 'Jump the hands!',
+  hint: 'Tap to jump, tap again to go higher',
+  zcash: 'Only the people involved see the amount and addresses of a shielded payment.',
   controls: 'tap',
   seconds: 8,
   twists: ['fast'],

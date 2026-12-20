@@ -17,9 +17,9 @@ function exact(piles, sum, from = 0) {
 
 export default {
   id: 'sum',
-  command: 'Набери сумму!',
-  hint: ['Тапай стопки: заполни башню', 'Теперь две суммы подряд', 'Красные монеты не бери'],
-  zcash: 'Деньги в Zcash лежат частями. Кошелёк сам выбирает, какими заплатить.',
+  command: 'Pay exactly!',
+  hint: ['Tap piles to fill the tower', 'Now two sums in a row', 'Leave the red coins'],
+  zcash: 'Your ZEC is stored in pieces called notes. The wallet picks which ones to spend.',
   controls: 'pick',
   seconds: 11,
   twists: ['flip'],

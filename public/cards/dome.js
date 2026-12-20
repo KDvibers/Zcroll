@@ -6,9 +6,9 @@ const DRAIN = 1 / 70, REST = 1 / 80; // the dome's strength while held and while
 
 export default {
   id: 'dome',
-  command: 'Держи купол!',
-  hint: 'Держи, когда летит глаз',
-  zcash: 'Скрытые переводы Zcash зовут shielded, «под щитом». Ключ просмотра пускает своих.',
+  command: 'Hold the dome!',
+  hint: 'Hold when an eye flies at you',
+  zcash: 'Private Zcash payments are called shielded. A viewing key lets in people you trust.',
   controls: 'hold',
   seconds: 8,
   twists: ['fast'],

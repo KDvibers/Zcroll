@@ -6,9 +6,9 @@ const EDGE = -2.4, GROW = 0.055, LONGEST = 6.5, STAGES = 3, WALK = 46, WIDE = [1
 
 export default {
   id: 'bridge',
-  command: 'Построй мост!',
-  hint: ['Держи: мост растёт. Отпусти: упадёт', 'Площадка стала уже', 'Площадка двигается'],
-  zcash: 'С открытого адреса монеты можно перевести на скрытый и спрятать их.',
+  command: 'Build a bridge!',
+  hint: ['Hold to grow it, let go to drop it', 'The platform is narrower', 'The platform moves'],
+  zcash: 'You can move coins from a transparent address to a shielded one. It is called shielding.',
   controls: 'hold',
   seconds: 12,
   twists: ['fast'],

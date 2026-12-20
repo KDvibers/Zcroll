@@ -7,9 +7,9 @@ A card is one mini-game of 5-10 seconds in one file: `public/cards/<id>.js`. The
 ```js
 export default {
   id: 'freeze',                  // same as the file name
-  command: 'Замри!',             // up to 18 characters, an order to the player
-  hint: 'Держи: бежать',         // how to control it, shown only the first time; or a list with one line per level
-  zcash: 'Открытый перевод видят все. Скрытый не видит никто посторонний.', // up to 90 characters, true, shown after the card
+  command: 'Freeze!',            // up to 18 characters, an order to the player
+  hint: 'Hold to run',           // how to control it, shown only the first time; or a list with one line per level
+  zcash: 'Everyone can see a transparent payment. Outsiders cannot see inside a shielded one.', // up to 90 characters, true, shown after the card
   controls: 'hold',              // 'tap' | 'swipe' | 'hold' | 'pick'
   seconds: 9,                    // 4..12
   timeout: 'lose',               // optional: 'win' when surviving is the goal
