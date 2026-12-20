@@ -1,151 +1,102 @@
-// The paper plane flies on by itself. Hold to rise, let go to sink, and slip through the gaps between the watchers' towers.
+// Fly a sealed letter through gaps between columns: hold to climb, let go to sink.
 import { COLORS } from '../palette.js';
 
-const WAIT = 20, SPEED = 0.055, ACC = 0.0045, TOP = 0.075; // the plane's forward speed, and how fast it climbs or sinks
-const H = 7, HALF = 1.5, R = 0.25, THICK = 0.5, BEAM = 0.35; // ceiling, half a gap, plane size, half a tower, half a searchlight beam
-const FLOOR = 0.3, START_Y = 3.5;
+const X = -2.2, FIRST = 7, GAP = 6.4, GATES = 4, SPEED = 4.3, PULL = 17, FASTEST = 5.2, EDGE = 6.4, CALM = 40;
+const WIDE = 1.1, TALL = 0.4, OPENING = [4.6, 4.8, 4.8]; // WIDE: a column and the letter touch closer than this
 
 export default {
   id: 'fly',
   command: 'Пролети!',
-  hint: 'Держи: вверх. Отпусти: вниз',
-  zcash: 'Скрытый перевод Zcash проходит через сеть, не показывая сумму и адреса.',
+  hint: ['Держи: вверх, отпусти: вниз', 'Проходы двигаются', 'Наоборот: держи, чтобы падать'],
+  zcash: 'Скрытый перевод идёт по открытой сети, но что внутри, посторонние не видят.',
   controls: 'hold',
   seconds: 10,
   twists: ['fast'],
 
   rules({ random, level }) {
-    // Four towers. Level 2: the gaps drift up and down. Level 3: close pairs (gap high, then low) and a searchlight sweeping some gaps.
-    const towers = [];
-    const zs = level === 3 ? [-6, -11, -18, -23] : [-6, -12, -18, -24];
-    for (const [i, z] of zs.entries()) {
-      let gy = i === 0 ? START_Y : 2.6 + random() * 1.8;
-      if (level === 3) gy = i % 2 === 0 ? 4.3 + random() * 0.4 : 2.7 + random() * 0.4;
-      const moves = level === 2, beam = level === 3 && i % 2 === 1;
-      towers.push({
-        z, gy, v: moves ? (random() < 0.5 ? 1 : -1) * 0.012 : 0,
-        beam, b: beam ? gy - 0.7 + random() * 1.4 : 0, bv: random() < 0.5 ? 0.02 : -0.02,
-      });
-    }
-    const goal = zs.at(-1) - 3;
-    const bounce = (value, speed, low, high) => {
-      value += speed;
-      if (value > high) { value = high; speed = -Math.abs(speed); }
-      if (value < low) { value = low; speed = Math.abs(speed); }
-      return [value, speed];
-    };
+    const opening = OPENING[level - 1];
+    let y = 0;
+    const gates = Array.from({ length: GATES }, (_, i) => {
+      // The next gap is always at another height, but never too far to reach.
+      y += (1.2 + random() * 1.6) * (y > 1 || y > -1 && random() < 0.5 ? -1 : 1);
+      return { x: FIRST + i * GAP, y, way: random() < 0.5 ? -1 : 1, drift: level === 2 ? 0.8 + random() * 0.4 : 0 };
+    });
     return {
-      towers, goal, t: 0, z: 0, y: START_Y, vy: 0, held: false, crashed: null,
-      /** Where the searchlight of a tower will be in `k` ticks. */
-      beamAfter(tower, k) {
-        let b = tower.b, bv = tower.bv;
-        for (let i = 0; i < k; i++) [b, bv] = bounce(b, bv, tower.gy - 0.7, tower.gy + 0.7);
-        return b;
-      },
+      gates, opening, y: 0, v: 0, holding: false, calm: CALM, hit: false, passed: 0, sign: level === 3 ? -1 : 1,
       step(action) {
-        this.t++;
-        if (action === 'press') this.held = true;
-        if (action === 'release') this.held = false;
-        this.vy = Math.max(-TOP, Math.min(TOP, this.vy + (this.held ? ACC : -ACC)));
-        this.y += this.vy;
-        if (this.t > WAIT) this.z -= SPEED;
-        for (const tw of towers) {
-          if (tw.v) [tw.gy, tw.v] = bounce(tw.gy, tw.v, 2.4, 4.6);
-          if (tw.beam) [tw.b, tw.bv] = bounce(tw.b, tw.bv, tw.gy - 0.7, tw.gy + 0.7);
+        if (action === 'press') this.holding = true;
+        if (action === 'release') this.holding = false;
+        if (this.holding) this.calm = 0; // the letter hangs in the air for a moment, until the first touch
+        if (this.calm) this.calm--;
+        else {
+          this.v += (this.holding ? PULL : -PULL) * this.sign / 60;
+          this.v = Math.max(-FASTEST, Math.min(FASTEST, this.v));
+          this.y += this.v / 60;
         }
-        if (this.y < FLOOR || this.y > H - FLOOR) { this.crashed = 'edge'; return 'lose'; }
-        for (const tw of towers) {
-          if (Math.abs(this.z - tw.z) >= THICK + R) continue;
-          if (Math.abs(this.y - tw.gy) > HALF - R || (tw.beam && Math.abs(this.y - tw.b) < BEAM + R)) { this.crashed = tw; return 'lose'; }
+        if (Math.abs(this.y) > EDGE) { this.hit = true; return 'lose'; }
+        for (const gate of gates) {
+          const before = gate.x;
+          gate.x -= SPEED / 60;
+          gate.y += gate.way * gate.drift / 60;
+          if (Math.abs(gate.y) > 2.6) gate.way = gate.y > 0 ? -1 : 1;
+          if (Math.abs(gate.x - X) < WIDE && Math.abs(this.y - gate.y) > opening / 2 - TALL) { this.hit = true; return 'lose'; }
+          if (before >= X - WIDE && gate.x < X - WIDE) this.passed++;
         }
-        if (this.z <= this.goal) return 'win';
+        if (this.passed === GATES) return 'win';
       },
     };
   },
 
   bot(game) {
-    const aim = tw => {
-      let target = tw.gy;
-      if (tw.beam) {
-        const k = Math.ceil((game.z - tw.z) / SPEED) + Math.max(0, WAIT - game.t);
-        const gap = side => Math.min(...[k - 14, k, k + 14].map(n => Math.abs(tw.gy + side * 1 - game.beamAfter(tw, Math.max(0, n)))));
-        const down = gap(-1) > 0.65 && gap(1) > 0.65 ? game.y < tw.gy : gap(-1) > gap(1); // both sides safe: the nearer one
-        target += down ? -1 : 1;
-      }
-      return target;
-    };
-    const i = game.towers.findIndex(t => game.z > t.z - THICK - R - 0.1), tw = game.towers[i], next = game.towers[i + 1];
-    let target = START_Y;
-    if (tw) {
-      target = aim(tw);
-      // Between close towers, already lean towards the next gap while staying inside this one.
-      if (next && game.z - next.z < 6) target = Math.max(tw.gy - 0.9, Math.min(tw.gy + 0.9, aim(next)));
-      if (tw.beam) target = aim(tw);
-    }
-    const drift = game.vy * Math.abs(game.vy) / (2 * ACC);
-    const want = game.y + drift < target;
-    return want === game.held ? null : want ? 'press' : 'release';
+    const gate = game.gates.find(g => g.x > X - WIDE);
+    const up = gate && game.y + game.v * 0.22 < gate.y + gate.way * gate.drift * 0.15, hold = up === (game.sign > 0);
+    return hold === game.holding ? null : hold ? 'press' : 'release';
   },
 
   view(kit, game) {
-    const { THREE } = kit;
+    const { THREE } = kit, LONG = 16;
+    kit.iso(kit.at(0, 0.6, 0), 19);
     kit.sky();
-    const length = -game.goal + 14, middle = game.goal / 2 - 1 + 3;
-    // Deadly edges at the bottom and top, over a pale island hanging far below.
-    for (const y of [0, H]) kit.box(1.6, 0.14, length, COLORS.coral, 0, y, middle);
-    kit.box(2.4, 0.5, length, COLORS.stone, 0, -1.1, middle);
-    kit.box(1.8, 0.8, length - 1, COLORS.clay, 0, -1.75, middle);
-
-    const towers = game.towers.map(tw => {
-      const low = kit.box(1, 1, 1, COLORS.ink), high = kit.box(1, 1, 1, COLORS.ink);
-      const lowCap = kit.box(1.25, 0.25, 1.25, COLORS.deep), highCap = kit.box(1.25, 0.25, 1.25, COLORS.deep);
-      const eye = (y, z) => {
-        const plate = kit.box(0.06, 0.6, 0.6, COLORS.coral, 0.53, y, z), pupil = kit.box(0.07, 0.26, 0.26, COLORS.ink, 0.55, y, z);
-        return { plate, pupil };
+    const gates = game.gates.map((_, i) => {
+      const column = side => { // a tall column with a wide stone at the edge of the gap
+        const group = kit.add(new THREE.Group());
+        group.add(kit.box(1.3, LONG, 1.3, i % 2 ? COLORS.clay : COLORS.sand, 0, side * (LONG / 2 + 0.4), 0), kit.box(1.7, 0.45, 1.7, COLORS.stone, 0, side * 0.225, 0));
+        return group;
       };
-      const eyes = [eye(0, tw.z), eye(0, tw.z)];
-      const beam = tw.beam ? kit.box(1.5, BEAM * 2, 1.2, COLORS.coral, 0, tw.b, tw.z, { glow: true, opacity: 0.6 }) : null;
-      return { low, high, lowCap, highCap, eyes, beam };
+      return { low: column(-1), high: column(1) };
     });
-
-    // The plane: a gold coin with paper wings, nose towards -z.
-    const coin = kit.mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.1, 18), COLORS.mustard);
-    coin.rotation.z = Math.PI / 2;
-    const wings = [-1, 1].map(s => kit.box(0.7, 0.05, 0.5, COLORS.sand, s * 0.45, 0, 0.05));
-    const tail = kit.box(0.05, 0.3, 0.3, COLORS.sand, 0, 0.18, 0.4);
-    const plane = kit.group(coin, ...wings, tail);
-    let after = 0, shown = false;
-
-    const place = (tw, parts) => {
-      const lowTop = tw.gy - HALF, highBottom = tw.gy + HALF;
-      parts.low.scale.set(1, lowTop + 4, 1);
-      parts.low.position.set(0, (lowTop - 4) / 2, tw.z);
-      parts.lowCap.position.set(0, lowTop - 0.12, tw.z);
-      parts.high.scale.set(1, 12 - highBottom, 1);
-      parts.high.position.set(0, (12 + highBottom) / 2, tw.z);
-      parts.highCap.position.set(0, highBottom + 0.12, tw.z);
-      for (const [k, y] of [lowTop - 0.8, highBottom + 0.8].entries()) {
-        parts.eyes[k].plate.position.y = y;
-        parts.eyes[k].pupil.position.y = y;
-      }
-      if (parts.beam) parts.beam.position.y = tw.b;
-    };
+    const letter = kit.add(new THREE.Group());
+    const wings = [1, -1].map(side => {
+      const wing = new THREE.Group();
+      wing.add(kit.box(0.6, 0.5, 0.1, COLORS.blue, side * 0.3, 0.05, 0), kit.box(0.4, 0.3, 0.1, COLORS.blue, side * 0.75, 0.1, 0));
+      wing.position.set(side * 0.65, 0.15, -0.05);
+      return wing;
+    });
+    letter.add(
+      kit.box(1.3, 0.85, 0.16, COLORS.cream), kit.box(0.95, 0.1, 0.2, COLORS.clay, 0, 0.26, 0), kit.box(0.6, 0.1, 0.2, COLORS.clay, 0, 0.12, 0),
+      kit.box(0.3, 0.3, 0.24, COLORS.coral, 0, -0.08, 0), ...wings,
+    );
+    letter.rotation.y = Math.PI / 4;
+    let clock = 0, after = 0, done = false;
 
     return {
       draw(ahead, dt) {
-        const crashed = !!game.crashed, won = game.z <= game.goal, over = crashed || won;
-        if (over) after += dt;
-        const moving = !over && game.t > WAIT, k = ahead * 60;
-        const z = game.z - (moving ? SPEED * k : 0) - (won ? after * 3 : 0);
-        let y = game.y + (over ? 0 : game.vy * k);
-        if (crashed) y = Math.max(-1.5, game.y - after * after * 5);
-        plane.position.set(0, y, z);
-        plane.rotation.x = crashed ? after * 6 : Math.max(-0.6, Math.min(0.6, game.vy * 8));
-        kit.iso([0, 5, (crashed ? game.z : z) - 1.6], 14, Math.PI / 2);
-        game.towers.forEach((tw, i) => place(tw, towers[i]));
-        if (!over || shown) return;
-        shown = true;
-        kit.burst(0, y + 0.2, z, crashed ? COLORS.coral : COLORS.mustard, crashed ? 26 : 24);
+        clock += dt;
+        const won = game.passed === GATES, going = game.hit || won ? 0 : ahead;
+        if (game.hit || won) after += dt;
+        game.gates.forEach((gate, i) => {
+          const { low, high } = gates[i], x = gate.x - SPEED * going;
+          low.visible = high.visible = Math.abs(x) < 9;
+          low.position.set(...kit.at(x, gate.y - game.opening / 2));
+          high.position.set(...kit.at(x, gate.y + game.opening / 2));
+        });
+        const fall = game.hit ? after * after * 12 : 0;
+        letter.position.set(...kit.at(X + (won ? after * 9 : 0), game.y + game.v * going - fall, 0));
+        letter.rotation.z = game.hit ? -after * 5 : game.v * 0.06;
+        wings.forEach((wing, i) => { wing.rotation.z = (i ? -1 : 1) * (0.25 + Math.sin(clock * (game.holding ? 26 : 10)) * 0.5); });
+        if (done || !game.hit && !won) return;
+        done = true;
+        kit.burst(letter.position.x, letter.position.y, letter.position.z, game.hit ? COLORS.coral : COLORS.mustard);
       },
     };
   },

@@ -1,144 +1,96 @@
-// Sort the letters. Addresses slide down a chute; swipe t1 to the glass box with the watcher, zs1 and u1 to the vault.
+// Sort the mail: open letters go to one box, sealed ones to the other.
 import { COLORS } from '../palette.js';
 
-const Z0 = -11, END = 2.6, BIN_X = 2.6, BIN_Z = 1.2, LEVELS = [
-  { n: 5, gap: 70, speed: 0.08, kinds: ['t', 's'], swap: null },
-  { n: 6, gap: 55, speed: 0.1, kinds: ['t', 's', 'u'], swap: null },
-  { n: 7, gap: 55, speed: 0.1, kinds: ['t', 's', 'u'], swap: 215 },
-];
-const PREFIX = { t: 't1', s: 'zs1', u: 'u1' }, CHARS = 'KxQ7mP2aRz9WbN';
+const COUNT = [7, 8, 9], LIMIT = [80, 80, 66], GAP = 8; // letters, ticks for each of them, ticks before the next one
 
 export default {
   id: 'sort',
-  command: 'Разложи адреса!',
-  hint: 'Свайп: t1 влево, zs1 вправо',
-  zcash: 'Адрес t1 прозрачный: его переводы видны всем. zs1 и u1 — скрытые адреса Zcash.',
+  command: 'Разложи почту!',
+  hint: ['Открытые влево, с печатью вправо', 'Красные смахивай вниз', 'Ящики поменялись местами'],
+  zcash: 'В Zcash ты сам решаешь: перевести деньги открыто или скрыто.',
   controls: 'swipe',
-  seconds: 8,
+  seconds: 11,
   twists: ['fast'],
 
   rules({ random, level }) {
-    const cfg = LEVELS[Math.min(level, 3) - 1];
-    const letters = [];
-    for (let i = 0; i < cfg.n; i++) {
-      const kind = i === 0 ? 't' : cfg.kinds[Math.floor(random() * cfg.kinds.length)];
-      let text = PREFIX[kind];
-      for (let c = 0; c < 3; c++) text += CHARS[Math.floor(random() * CHARS.length)];
-      letters.push({ kind, text: text + '…', spawn: 20 + i * cfg.gap, done: null, dir: 0, zDone: 0, bad: false });
-    }
+    const kinds = level === 2 ? ['open', 'sealed', 'fake'] : ['open', 'sealed'];
+    const mail = Array.from({ length: COUNT[level - 1] }, () => kinds[Math.floor(random() * kinds.length)]);
+    mail.splice(0, 2, ...(random() < 0.5 ? ['open', 'sealed'] : ['sealed', 'open'])); // both boxes are shown at once
+    const way = level === 3 ? { open: 'right', sealed: 'left' } : { open: 'left', sealed: 'right', fake: 'down' };
     return {
-      letters, cfg, t: 0, sorted: 0, flipped: false, swapAt: cfg.swap, lost: false, won: false,
-      zOf(l, t = this.t) { return Z0 + (t - l.spawn) * cfg.speed; },
-      // The side where this kind belongs right now: -1 is the left bin, 1 the right one.
-      sideOf(kind) { return (kind === 't') !== this.flipped ? -1 : 1; },
+      mail, way, limit: LIMIT[level - 1], index: 0, t: 0, wait: GAP, wrong: null, // wrong: where the last letter went by mistake
       step(action) {
-        this.t++;
-        if (this.swapAt !== null && this.t >= this.swapAt + 15) this.flipped = true; // the bins pass each other in the middle of their slide
-        if (action === 'left' || action === 'right') {
-          const l = letters.find(x => x.done === null && x.spawn <= this.t);
-          if (l) {
-            l.done = this.t; l.dir = action === 'left' ? -1 : 1; l.zDone = this.zOf(l);
-            if (l.dir !== this.sideOf(l.kind)) { l.bad = true; this.lost = true; return 'lose'; }
-            if (++this.sorted === letters.length) { this.won = true; return 'win'; }
-          }
-        }
-        for (const l of letters) if (l.done === null && l.spawn <= this.t && this.zOf(l) >= END) { this.lost = true; return 'lose'; }
+        if (this.wait) { this.wait--; return; }
+        if (action === 'left' || action === 'right' || action === 'down' && level === 2) {
+          if (action !== way[mail[this.index]]) { this.wrong = action; return 'lose'; }
+          this.t = 0;
+          this.wait = GAP;
+          if (++this.index === mail.length) return 'win';
+        } else if (++this.t > this.limit) { this.wrong = 'late'; return 'lose'; }
       },
     };
   },
 
-  bot(game) {
-    const l = game.letters.find(x => x.done === null && x.spawn <= game.t);
-    if (!l || game.zOf(l) < -6.5) return null;
-    return game.sideOf(l.kind) < 0 ? 'left' : 'right';
-  },
+  bot: game => game.wait || game.t < 5 ? null : game.way[game.mail[game.index]],
 
   view(kit, game) {
-    const { THREE } = kit, clamp = k => Math.min(1, Math.max(0, k)), ease = k => k * k * (3 - 2 * k);
-    kit.iso([0, 0.6, -3.2], 17, 0.18);
+    const { THREE } = kit, OUT = { left: [-3.1, -0.4, 2.5], right: [3.1, -0.4, 2.5], down: [0, -5, 5], late: [0, -5, 0] };
+    kit.iso(kit.at(0, 2.8, 0), 19);
     kit.sky();
-    // The floating island: a stone floor with a chute down the middle.
-    kit.box(8.4, 0.5, 18, COLORS.stone, 0, -0.25, -4.4);
-    kit.box(7.2, 0.8, 17, COLORS.clay, 0, -0.9, -4.4);
-    kit.box(5.4, 0.6, 15.5, COLORS.coral, 0, -1.6, -4.4);
-    kit.box(3.6, 0.06, 16.2, COLORS.sand, 0, 0.03, -3.6);
-    for (const x of [-1.85, 1.85]) kit.box(0.1, 0.25, 16.2, COLORS.clay, x, 0.12, -3.6);
-    kit.box(3.6, 0.06, 0.25, COLORS.coral, 0, 0.07, END + 0.2); // the line where unsorted letters fall off
-
-    const plate = (text, w, h, ink, bg) => kit.texture(w, h, g => {
-      g.fillStyle = bg; g.fillRect(0, 0, w, h);
-      g.strokeStyle = COLORS.clay; g.lineWidth = 8; g.strokeRect(4, 4, w - 8, h - 8);
-      g.fillStyle = ink; g.font = `700 ${Math.round(h * 0.52)}px Golos, system-ui, sans-serif`;
-      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 4);
-    });
-    const label = (parent, map, w, d, y, z) => {
-      const m = kit.mesh(new THREE.PlaneGeometry(w, d), COLORS.stone, { glow: true, map });
-      m.rotation.x = -Math.PI / 2; m.position.set(0, y, z);
-      parent.add(m);
+    const add = (across, up, near, ...meshes) => {
+      const group = kit.add(new THREE.Group());
+      group.add(...meshes);
+      group.position.set(...kit.at(across, up, near));
+      return group;
     };
+    /** A letter that looks at the player. */
+    function letter(kind) {
+      const paper = kind === 'fake' ? COLORS.coral : COLORS.cream, parts = [kit.box(2.3, 1.5, 0.2, paper)];
+      if (kind === 'open') parts.push(kit.box(1.9, 1.3, 0.12, COLORS.stone, 0, 0.75, -0.05), ...[0.95, 1.15].map(y => kit.box(1.3, 0.08, 0.16, COLORS.blue, 0, y, -0.04)), kit.box(2.3, 0.12, 0.26, COLORS.clay, 0, 0.7, 0));
+      else if (kind === 'sealed') parts.push(kit.box(1.8, 0.12, 0.26, COLORS.clay, 0, 0.45, 0), kit.box(1.1, 0.12, 0.26, COLORS.clay, 0, 0.22, 0), kit.box(0.55, 0.55, 0.34, COLORS.coral, 0, -0.1, 0));
+      else parts.push(...[1, -1].map(side => { const bar = kit.box(1.3, 0.2, 0.3, COLORS.ink); bar.rotation.z = side * Math.PI / 4; return bar; }));
+      const group = add(0, 1.6, -2.5, ...parts);
+      group.rotation.y = Math.PI / 4;
+      return group;
+    }
+    const letters = game.mail.map(letter);
+    add(0, 0, -2.5, kit.box(2, 12, 2, COLORS.sand, 0, -6.4, 0), kit.box(2.4, 0.4, 2.4, COLORS.stone, 0, -0.2, 0));
+    // The boxes: a glassy one for open letters, a closed vault with a seal for the others.
+    for (const kind of ['open', 'sealed']) {
+      const open = kind === 'open', color = open ? COLORS.blue : COLORS.sage, side = game.way[kind] === 'left' ? -1 : 1;
+      const front = new THREE.Group(); // the sign on the box looks at the player
+      front.add(...(open ? [kit.box(1.1, 0.75, 0.12, COLORS.cream), kit.box(0.7, 0.1, 0.18, COLORS.blue, 0, 0.1, 0), kit.box(0.7, 0.1, 0.18, COLORS.blue, 0, -0.12, 0)] : [kit.box(1.1, 0.75, 0.12, COLORS.cream), kit.box(0.4, 0.4, 0.2, COLORS.coral)]));
+      front.rotation.y = Math.PI / 4;
+      front.position.set(1.05, 1, 1.05);
+      add(side * 3.1, -3.2, 2.5, kit.box(1.9, 10, 1.9, COLORS.sand, 0, -5.2, 0), kit.box(1.9, 1.9, 1.9, color, 0, 0.75, 0), kit.box(1.4, 0.1, 1.4, COLORS.ink, 0, 1.72, 0), front);
+    }
+    const flown = letters.map(() => 0);
+    let clock = 0, bursts = 0, done = false;
 
-    // The transparent bin: an open glass box with a watcher looking in.
-    const glass = kit.group();
-    glass.add(kit.box(1.9, 0.2, 1.9, COLORS.sand, 0, 0.1, 0));
-    for (const [w, d, x, z] of [[1.9, 0.08, 0, 0.9], [1.9, 0.08, 0, -0.9], [0.08, 1.9, 0.9, 0], [0.08, 1.9, -0.9, 0]])
-      glass.add(kit.box(w, 1.2, d, COLORS.blue, x, 0.8, z, { opacity: 0.35 }));
-    glass.add(kit.box(0.5, 0.1, 0.5, COLORS.mustard, 0.2, 0.25, 0.1));
-    label(glass, plate('t', 160, 120, COLORS.ink, COLORS.stone), 1.5, 1.1, 0.05, 1.7);
-    const cop = kit.hero('cop');
-    cop.figure.scale.setScalar(0.85);
-    cop.figure.position.set(0, 0, -1.6);
-    glass.add(cop.figure);
-    cop.play('idle');
-
-    // The shielded bin: a closed mustard vault.
-    const vault = kit.group();
-    vault.add(kit.box(1.9, 1.5, 1.9, COLORS.mustard, 0, 0.75, 0));
-    vault.add(kit.box(2.05, 0.2, 2.05, COLORS.clay, 0, 1.55, 0));
-    vault.add(kit.box(1.2, 1.0, 0.1, COLORS.deep, 0, 0.75, 0.97));
-    vault.add(kit.mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.14, 14), COLORS.mustard), kit.box(0.1, 0.5, 0.1, COLORS.coral, 0, 0.75, 1.1));
-    const dial = vault.children[vault.children.length - 2];
-    dial.rotation.x = Math.PI / 2; dial.position.set(0, 0.75, 1.07);
-    label(vault, plate('zs', 160, 120, COLORS.ink, COLORS.stone), 1.5, 1.1, 0.05, 1.7);
-    glass.position.set(-BIN_X, 0, BIN_Z); vault.position.set(BIN_X, 0, BIN_Z);
-
-    // The envelopes: a stone sheet, a clay flap, and the address on a label.
-    const envelopes = game.letters.map(l => {
-      const body = kit.box(3, 0.3, 1.9, COLORS.stone, 0, 0.15, 0);
-      const flap = kit.box(3, 0.08, 0.5, COLORS.clay, 0, 0.32, -0.7);
-      const g = kit.group(body, flap);
-      label(g, plate(l.text, 400, 190, COLORS.ink, COLORS.cream), 2.7, 1.2, 0.34, 0.1);
-      g.visible = false;
-      return g;
-    });
-
-    let shown = false;
     return {
       draw(ahead, dt) {
-        const over = game.lost || game.won;
-        const now = game.t + (over ? 0 : ahead * 60);
-        // The bins slide past each other on level 3; the one that blinks beforehand is about to move.
-        const k = game.swapAt === null ? 0 : ease(clamp((now - game.swapAt) / 30));
-        glass.position.x = -BIN_X + 2 * BIN_X * k;
-        vault.position.x = BIN_X - 2 * BIN_X * k;
-        glass.position.y = vault.position.y = game.swapAt !== null && now > game.swapAt - 40 && now < game.swapAt ? Math.abs(Math.sin(now * 0.4)) * 0.15 : Math.sin(Math.PI * k) * 0.8;
-        game.letters.forEach((l, i) => {
-          const e = envelopes[i];
-          e.visible = l.spawn <= now;
-          if (!e.visible) return;
-          if (l.done === null) { e.position.set(0, 0, game.zOf(l, now)); e.scale.setScalar(1); return; }
-          const p = clamp((now - l.done) / 14);
-          e.position.set(l.dir * BIN_X * ease(p), Math.sin(Math.PI * p) * 1.6 + (1 - p) * 0.2 + p * 0.9, l.zDone + (BIN_Z - l.zDone) * ease(p));
-          e.scale.setScalar(1 - 0.6 * p);
-          e.visible = p < 1;
-          e.rotation.z = -l.dir * 0.4 * p;
+        clock += dt;
+        letters.forEach((mesh, i) => {
+          const gone = i < game.index, lost = i === game.index && game.wrong;
+          mesh.visible = gone ? flown[i] < 1 : i === game.index;
+          if (gone || lost) {
+            flown[i] = Math.min(1, flown[i] + dt * 4.5);
+            const [x, y, z] = OUT[lost || game.way[game.mail[i]]], k = flown[i];
+            mesh.position.set(...kit.at(x * k, 1.6 + (y - 1.6) * k + Math.sin(k * Math.PI) * 1.2, -2.5 + (z + 2.5) * k));
+            mesh.scale.setScalar(1 - k * 0.55);
+          } else if (i === game.index) {
+            const late = game.t / game.limit; // it drops in, then shakes when the time is nearly over
+            mesh.position.set(...kit.at(late > 0.55 ? Math.sin(clock * 45) * 0.09 : 0, 1.6 + game.wait / GAP * 2.5, -2.5));
+          }
         });
-        if (!over || shown) return;
-        shown = true;
-        if (game.won) { kit.burst(0, 1.2, 0, COLORS.mustard, 28); cop.play('idle'); }
-        else {
-          const l = game.letters.find(x => x.bad);
-          kit.burst(l ? l.dir * BIN_X : 0, 1.2, l ? BIN_Z : END, COLORS.coral, 24);
+        for (; bursts < game.index; bursts++) {
+          const [x, , z] = OUT[game.way[game.mail[bursts]]];
+          kit.burst(...kit.at(x, -1, z), COLORS.cream, 6);
         }
+        const won = game.index === game.mail.length;
+        if (done || !won && !game.wrong) return;
+        done = true;
+        kit.burst(...kit.at(0, 2, -2.5), won ? COLORS.mustard : COLORS.coral, 26);
       },
     };
   },

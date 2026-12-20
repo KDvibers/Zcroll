@@ -50,7 +50,7 @@ export class Feed {
 
   /** The same seed always gives the same cards. A card returns harder each time and never twice in a row. */
   next() {
-    const open = this.cards.filter(c => (c.from ?? 0) <= this.index);
+    const ready = this.cards.filter(c => (c.from ?? 0) <= this.index), open = ready.length ? ready : this.cards;
     const gap = Math.min(4, open.length - 1), fresh = open.filter(c => !this.recent.slice(-gap || Infinity).includes(c));
     const card = (fresh.length ? fresh : open)[Math.floor(this.rnd() * (fresh.length || open.length))];
     const times = this.seen.get(card) ?? 0, level = Math.min(MAX_LEVEL, 1 + times);

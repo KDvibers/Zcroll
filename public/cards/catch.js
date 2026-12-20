@@ -1,133 +1,71 @@
-// Catch the gold in the vault. Coins fall into three lanes; watcher eyes fall too: dodge those.
+// Coins fall onto three columns: move the tray under every coin, and away from the stones.
 import { COLORS } from '../palette.js';
+import { coin, column, finale, group } from './parts.js';
 
-const LANES = [-1.5, 0, 1.5], FALL = 90, GAP = 50, NEED = 5, TOP = 9, FLOOR = 0.9;
+const COUNT = [8, 9, 8], EVERY = [46, 44, 52], FALL = 95; // things that fall, ticks between them, ticks in the air
+const across = lane => (lane - 1) * 2.8;
 
 export default {
   id: 'catch',
   command: 'Лови монеты!',
-  hint: 'Свайпай: лови золото, не глаза',
-  zcash: 'В скрытом пуле Zcash посторонние не видят ни сумм, ни владельцев.',
+  hint: ['Свайп влево и вправо', 'Красные камни не лови', 'Падают вместе с камнями'],
+  zcash: 'Майнеры добывают ZEC: за каждый новый блок сеть платит награду.',
   controls: 'swipe',
-  seconds: 9,
+  seconds: 10,
   twists: ['fast'],
 
   rules({ random, level }) {
-    const any = n => Math.floor(random() * n);
-    const items = [];
-    const add = (t0, lane, coin) => { // coin: what it is when it lands; a flipper shows the other thing first
-      const flip = level === 3 && random() < 0.6;
-      items.push({ t0, lane, coin, flip, shown: flip ? !coin : coin, res: null });
-    };
-    if (level === 1) { // one thing at a time: five coins and two eyes in a random order
-      const kinds = [true, true, true, true, true, false, false];
-      for (let i = kinds.length - 1; i > 0; i--) { const j = any(i + 1); [kinds[i], kinds[j]] = [kinds[j], kinds[i]]; }
-      if (!kinds[0]) kinds[kinds.indexOf(true)] = false, kinds[0] = true;
-      kinds.forEach((coin, i) => add(10 + i * GAP, i === 0 ? [0, 2][any(2)] : any(3), coin));
-    } else { // a coin and an eye at once, in different lanes
-      for (let i = 0; i < NEED; i++) {
-        const coinLane = i === 0 ? [0, 2][any(2)] : any(3), eyeLane = (coinLane + 1 + any(2)) % 3;
-        add(10 + i * 60, coinLane, true);
-        add(10 + i * 60, eyeLane, false);
-      }
+    const any = n => Math.floor(random() * n), things = [];
+    for (let i = 0; i < COUNT[level - 1]; i++) {
+      const stone = level === 2 && i > 0 && random() < 0.4, lane = i ? any(3) : any(2) * 2; // the first coin is never above the tray
+      things.push({ lane, stone, t: -i * EVERY[level - 1], state: 'air' });
+      if (level === 3) things.push({ lane: (lane + 1 + any(2)) % 3, stone: true, t: -i * EVERY[level - 1], state: 'air' });
     }
     return {
-      items, lane: 1, from: 1, moved: -99, t: 0, caught: 0, lost: false,
+      things, lane: 1, end: null,
       step(action) {
-        this.t++;
-        if (action === 'left' || action === 'right') {
-          const lane = Math.min(2, Math.max(0, this.lane + (action === 'right' ? 1 : -1)));
-          if (lane !== this.lane) { this.from = this.lane; this.lane = lane; this.moved = this.t; }
+        if (action === 'left') this.lane = Math.max(0, this.lane - 1);
+        if (action === 'right') this.lane = Math.min(2, this.lane + 1);
+        for (const thing of things) {
+          if (++thing.t !== FALL) continue;
+          const caught = thing.lane === this.lane;
+          thing.state = caught ? 'caught' : 'missed';
+          if (caught === thing.stone) return this.end = 'lose';
         }
-        for (const item of items) {
-          if (item.t0 + FALL !== this.t) continue;
-          const inside = item.lane === this.lane;
-          if (item.coin && inside) { item.res = 'caught'; this.caught++; }
-          else if (item.coin || inside) { item.res = item.coin ? 'missed' : 'hit'; this.lost = true; }
-          else item.res = 'passed';
-        }
-        if (this.lost) return 'lose';
-        if (this.caught >= NEED) return 'win';
+        if (things.every(t => t.state !== 'air')) return this.end = 'win';
       },
     };
   },
 
-  bot: game => {
-    const next = game.items.filter(i => i.res === null && i.t0 + FALL > game.t).sort((a, b) => a.t0 - b.t0)[0];
-    if (!next) return null;
-    const mates = game.items.filter(i => i.t0 === next.t0);
-    const coin = mates.find(i => i.coin) || null;
-    let target = game.lane;
-    if (coin) target = coin.lane;
-    else if (mates.some(i => i.lane === game.lane)) target = game.lane === 1 ? (mates[0].lane === 0 ? 2 : 0) : 1;
-    return target > game.lane ? 'right' : target < game.lane ? 'left' : null;
+  bot({ things, lane }) {
+    const next = things.find(t => t.state === 'air'), coin = things.find(t => t.t === next?.t && !t.stone);
+    const to = coin ? coin.lane : next?.lane === lane ? (lane === 1 ? 0 : 1) : lane;
+    return to < lane ? 'left' : to > lane ? 'right' : null;
   },
 
   view(kit, game) {
-    const { THREE } = kit, ease = k => k * k * (3 - 2 * k), clamp = k => Math.min(1, Math.max(0, k));
-    kit.iso([0, 3, 0], 14, 0.18);
+    kit.iso(kit.at(0, 2.6, 0), 19);
     kit.sky();
-    kit.box(5.4, 0.5, 3.2, COLORS.stone, 0, -0.25, 0.3);
-    kit.box(4.6, 0.8, 2.8, COLORS.clay, 0, -0.9, 0.3);
-    kit.box(3.4, 0.6, 2.2, COLORS.coral, 0, -1.6, 0.3);
-    for (const x of LANES) { // faint columns show where each lane falls
-      kit.box(1.2, 0.04, 2.2, COLORS.sand, x, 0.02, 0.3);
-      const col = kit.box(1.2, TOP + 1, 0.06, COLORS.sun, x, (TOP + 1) / 2, -0.8, { opacity: 0.25 });
-      col.material.depthWrite = false;
-    }
-    // The vault: a mustard box on the lanes.
-    const vault = new THREE.Group();
-    vault.add(kit.box(1.2, 0.8, 1.2, COLORS.mustard, 0, 0.4, 0), kit.box(1.0, 0.12, 1.0, COLORS.deep, 0, 0.86, 0), kit.box(0.4, 0.4, 0.06, COLORS.cream, 0, 0.4, 0.62));
-    kit.add(vault);
-    const pool = game.items.map(item => {
-      const g = new THREE.Group();
-      const coin = kit.mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.14, 18), COLORS.mustard);
-      coin.rotation.x = Math.PI / 2;
-      const eye = new THREE.Group();
-      eye.add(kit.mesh(new THREE.SphereGeometry(0.46, 18, 14), COLORS.cream));
-      const iris = kit.mesh(new THREE.SphereGeometry(0.24, 14, 10), COLORS.coral); iris.position.z = 0.34;
-      const pupil = kit.mesh(new THREE.SphereGeometry(0.12, 10, 8), COLORS.ink); pupil.position.z = 0.5;
-      eye.add(iris, pupil);
-      g.add(coin, eye);
-      kit.add(g);
-      return { g, coin, eye, done: false };
-    });
-    let after = 0, shown = false;
-
+    for (const lane of [0, 1, 2]) column(kit, across(lane), 2, 1.9);
+    const tray = group(kit, [0, 0.3, 2], kit.box(1.7, 0.25, 1.7, COLORS.blue), ...[[0.8, 0, 0.12, 1.7], [-0.8, 0, 0.12, 1.7], [0, 0.8, 1.7, 0.12], [0, -0.8, 1.7, 0.12]].map(([x, z, w, d]) => kit.box(w, 0.6, d, COLORS.blue, x, 0.25, z)));
+    const shapes = game.things.map(({ stone }) => stone
+      ? group(kit, [0, 0, 2], kit.box(0.9, 0.9, 0.9, COLORS.coral), kit.box(0.95, 0.2, 0.95, COLORS.deep))
+      : group(kit, [0, 0, 2], coin(kit, 0.65), kit.box(0.4, 0.4, 0.4, COLORS.cream)));
+    const end = finale(kit), caught = new Set();
+    let x = 0, clock = 0;
     return {
       draw(ahead, dt) {
-        const over = game.lost || game.caught >= NEED;
-        if (over) after += dt;
-        const now = game.t + (over ? 0 : ahead * 60);
-        const k = ease(clamp((now - game.moved) / 6));
-        vault.position.set(LANES[game.from] + (LANES[game.lane] - LANES[game.from]) * k, 0, 0);
-        for (const [i, item] of game.items.entries()) {
-          const p = pool[i], f = (now - item.t0) / FALL;
-          const gone = item.res !== null && item.res !== 'passed' ? f >= 1 : f >= 1.15;
-          p.g.visible = f >= 0 && !gone;
-          if (!p.g.visible) {
-            if (f >= 1 && !p.done && item.res) {
-              p.done = true;
-              const x = LANES[item.lane];
-              kit.burst(x, 1, 0, item.res === 'caught' ? COLORS.mustard : item.res === 'passed' ? COLORS.sage : COLORS.coral, item.res === 'caught' ? 14 : 20);
-            }
-            continue;
-          }
-          const flipK = item.flip ? clamp((f - 0.42) / 0.16) : 0; // flips about halfway down
-          const isCoin = item.flip ? (flipK < 0.5 ? item.shown : !item.shown) : item.shown;
-          const y = TOP + (FLOOR - TOP) * clamp(f);
-          p.g.position.set(LANES[item.lane], y, 0);
-          p.coin.visible = isCoin; p.eye.visible = !isCoin;
-          const squash = item.flip && flipK > 0 && flipK < 1 ? Math.abs(Math.cos(flipK * Math.PI)) : 1; // a turn that hides the swap
-          p.g.scale.set(squash, 1 + (1 - squash) * 0.3, squash);
-          p.g.rotation.y = isCoin ? now * 0.08 : 0;
-          p.coin.rotation.z = 0;
-          p.eye.rotation.y = 0;
-          if (item.flip && flipK > 0 && flipK < 1) p.g.rotation.z = Math.sin(flipK * Math.PI) * 0.5; else p.g.rotation.z = 0;
-        }
-        if (!over || shown || after < 0.05) return;
-        shown = true;
-        kit.burst(vault.position.x, 1.2, 0, game.lost ? COLORS.coral : COLORS.mustard, 26);
+        clock += dt;
+        x += (across(game.lane) - x) * Math.min(1, dt * 20);
+        tray.position.set(...kit.at(x, 0.3, 2));
+        game.things.forEach((thing, i) => {
+          const left = FALL - thing.t - (thing.state === 'air' ? ahead * 60 : 0);
+          shapes[i].visible = thing.state !== 'caught' && left < FALL && left > -60;
+          shapes[i].position.set(...kit.at(across(thing.lane), 0.7 + left * 0.11, 2));
+          shapes[i].rotation.y = clock * 2 + i;
+          if (thing.state === 'caught' && !caught.has(i)) { caught.add(i); if (!thing.stone) kit.burst(...kit.at(across(thing.lane), 1, 2), COLORS.mustard, 8); }
+        });
+        end(game, x, 1.5, 2);
       },
     };
   },

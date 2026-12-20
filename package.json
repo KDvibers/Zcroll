@@ -6,10 +6,17 @@
   "license": "MIT",
   "type": "module",
   "engines": {
-    "node": ">=24"
+    "node": "24.x"
   },
   "scripts": {
     "start": "node src/server.ts",
-    "test": "node --test"
+    "test": "node --test",
+    "bank": "node src/bank.ts",
+    "open-feed": "node src/open-feed.ts",
+    "postinstall": "node scripts/patch-zcash.mjs"
+  },
+  "dependencies": {
+    "@scure/bip39": "2.5.0",
+    "@zcashlabs/zcash.js": "2.0.1"
   }
 }
